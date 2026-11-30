@@ -290,3 +290,24 @@ h1,h2,h3,.bloque h3,.card h2,.dia-head h1{ text-align:center; }
 .nube-nota::before{ width:46px; height:46px; top:-20px; left:26px; } .nube-nota::after{ width:60px; height:60px; top:-28px; right:34px; }
 .nube-nota small{ display:block; font-weight:800; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--morado-oscuro); opacity:.7; margin-bottom:4px; }
 .nube-nota p{ margin:0; font-size:14px; line-height:1.45; color:var(--morado-oscuro); font-weight:600; overflow-wrap:anywhere; }
+
+/* Emi con retroalimentación y gráfica (30 nov 2026) */
+.burbuja.emi-rica{ display:grid; gap:10px; }
+.emi-bien{ background:var(--lima,#DFF3AF); color:#3A3550; border-radius:14px; padding:8px 12px; font-weight:600; font-size:14px; }
+.emi-hallazgo{ font-size:14.5px; line-height:1.55; }
+.emi-paso{ display:flex; gap:10px; align-items:flex-start; background:var(--rosa-claro); border-radius:14px; padding:10px 12px; }
+.emi-paso img{ width:26px; height:26px; flex:none; animation:gira 6s linear infinite; }
+.emi-paso small{ display:block; font-weight:700; color:var(--morado); font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
+.g-dia{ position:relative; background:#fff; border:1px solid rgba(126,132,174,.25); border-radius:16px; padding:12px 14px 10px; overflow:hidden; }
+.g-forma{ position:absolute; right:-10px; top:-12px; width:54px; opacity:.85; animation:flota 4s ease-in-out infinite; pointer-events:none; }
+.g-tit{ font-weight:700; color:var(--morado-oscuro); font-size:13px; margin:0 40px 8px 0; }
+.g-fila{ display:grid; grid-template-columns:minmax(80px,auto) 1fr auto; gap:8px; align-items:center; font-size:12.5px; margin:5px 0; }
+.g-fila b{ font-family:'MuseoModerno',sans-serif; color:var(--morado-oscuro); font-size:13px; white-space:nowrap; }
+.g-pista{ background:rgba(126,132,174,.12); border-radius:8px; height:12px; overflow:hidden; }
+.g-pista i{ display:block; height:100%; width:var(--w); border-radius:8px; animation:crece .9s cubic-bezier(.2,.8,.2,1) var(--d) both; }
+.nube-sub{ display:block; font-size:12px; opacity:.8; margin-top:4px; }
+@keyframes crece{ from{ width:0 } to{ width:var(--w) } }
+@keyframes flota{ 0%,100%{ transform:translateY(0) rotate(0) } 50%{ transform:translateY(4px) rotate(8deg) } }
+@keyframes gira{ to{ transform:rotate(360deg) } }
+@media (prefers-reduced-motion: reduce){ .g-pista i,.g-forma,.emi-paso img{ animation:none; } }
+@media (max-width:420px){ .g-fila{ grid-template-columns:1fr auto; } .g-fila .g-pista{ grid-column:1 / -1; order:3; } }

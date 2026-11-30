@@ -459,7 +459,7 @@
       function fin(v) { if (listo) return; listo = true; clearTimeout(t); res(v); }
       try {
         fetch(CFG.API + "/insight", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dia: n, hechos: hechosDia(n) }) })
-          .then(function (r) { return r.json(); }).then(function (j) { fin(j && j.ok && j.t && j.q ? { t: j.t, q: j.q } : null); }).catch(function () { fin(null); });
+          .then(function (r) { return r.json(); }).then(function (j) { fin(j && j.ok && j.t && j.q ? { t: j.t, q: j.q, b: j.b || "", p: j.p || "" } : null); }).catch(function () { fin(null); });
       } catch (e) { fin(null); }
     });
   }
@@ -505,17 +505,61 @@
       t = "En cinco días pusiste tus ingresos, tus deudas, tu plata y tus sueños en un solo lugar." + (nec && d.libre ? " Lo que te llevas: tus metas piden cerca de " + cop(nec) + " al mes y hoy te quedan libres " + cop(d.libre) + "." : "") + (para ? " Gracias por escribirle a " + para + "." : "");
       q = "¿Cuál será tu primer paso en enero?";
     }
-    return { t: t, q: q };
+    var ex = extrasDia(n, d);
+    return { t: t, q: q, b: ex.b, p: ex.p };
+  }
+  // RETROALIMENTACIÓN (Sofi, 30 nov 2026): además del hallazgo y la pregunta, Emi le dice qué hizo bien (con su dato) y un paso concreto para esta semana.
+  function extrasDia(n, d) {
+    var nec = d.necesita, b = "", p = "";
+    if (n === 1) {
+      b = d.metas.length ? "Le pusiste nombre" + (d.completas ? ", costo y fecha" : "") + " a " + (d.metas.length > 1 ? "tus " + d.metas.length + " metas" : "tu meta") + ": eso ya es más de lo que hace la mayoría." : (d.ing ? "Ya sabes cuánto te entra al mes: ese es el punto de partida." : "");
+      p = nec ? "Esta semana programa una transferencia automática de " + cop(nec) + " el día que te pagan." : "Escoge una meta y ponle costo y fecha antes del domingo.";
+    } else if (n === 2) {
+      b = d.gas ? "Pusiste tus gastos y tus deudas en un solo lugar: eso es lo que da claridad." : "";
+      p = d.libre !== null && d.libre <= 0 ? "Revisa tus 3 gastos más grandes y escoge uno para bajar este mes." : d.faltaColchon ? "Empieza tu colchón: aparta una parte fija hasta completar " + cop(3 * d.gas) + " (3 meses de gasto)." : "Dale un destino a la plata que te queda libre el mismo día que te pagan.";
+    } else if (n === 3) {
+      var aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
+      b = aporte ? "Ya tienes una cifra para invertir cada mes (" + cop(aporte) + "): eso es lo que hace crecer la plata." : (sumaV("d3_activos") ? "Ya tienes plata invertida: ahora se trata de que trabaje para tus metas." : "Mirar tus inversiones de frente ya es un paso.");
+      p = aporte ? "Programa ese aporte como automático para que no dependa de tu fuerza de voluntad." : "Define una cifra pequeña para empezar a invertir el próximo mes.";
+    } else if (n === 4) {
+      b = String(getV("d4_carta") || "").trim() ? "Escribiste tu carta: ponerle palabras a tu futuro hace más fácil cumplirlo." : "";
+      p = "Guarda tu carta y ponte un recordatorio para releerla el 1 de junio.";
+    } else {
+      b = "Terminaste los cinco días: ya tienes tu foto completa.";
+      p = nec ? "En enero empieza por apartar " + cop(nec) + " al mes para tus metas." : "En enero escoge una meta y dale una cifra mensual.";
+    }
+    return { b: b, p: p };
+  }
+  // GRÁFICA DEL DÍA (animada, con los colores de Feminario): solo con SUS cifras; si no hay datos suficientes no se muestra
+  function graficaDia(n) {
+    var d = datosEmi(), filas = [], tit = "";
+    function barras(xs) {
+      var max = Math.max.apply(null, xs.map(function (x) { return x[1]; }).concat([1]));
+      return xs.map(function (x, i) { return '<div class="g-fila"><span>' + esc(x[0]) + '</span><div class="g-pista"><i style="--w:' + Math.max(3, Math.round(x[1] / max * 100)) + '%;--d:' + (i * 0.15) + 's;background:' + x[2] + '"></i></div><b>' + cop(x[1]) + "</b></div>"; }).join("");
+    }
+    if ((n === 1 || n === 5) && d.ing && d.necesita) { tit = "Tu mes frente a tus metas"; filas = [["Te entra", d.ing, "#7E84AE"], ["Tus metas piden", d.necesita, "#CEA2DD"]]; if (d.libre !== null && d.libre > 0) filas.push(["Te queda libre", d.libre, "#DFF3AF"]); }
+    else if (n === 2 && d.ing && (d.gas || d.cuo)) { tit = "A dónde se va lo que te entra"; filas = [["Te entra", d.ing, "#7E84AE"], ["Gastos", d.gas, "#C2CBFF"]]; if (d.cuo) filas.push(["Cuotas", d.cuo, "#CEA2DD"]); if (d.libre !== null && d.libre > 0) filas.push(["Libre", d.libre, "#DFF3AF"]); }
+    else if (n === 3) {
+      var ap = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
+      if (ap) { tit = "Si apartas " + cop(ap) + " al mes (supuesto educativo del 8 % anual)"; [1, 3, 5, 10].forEach(function (a, i) { var m = a * 12, r = 0.08 / 12; filas.push([a + (a === 1 ? " año" : " años"), Math.round(ap * ((Math.pow(1 + r, m) - 1) / r)), ["#C2CBFF", "#7E84AE", "#CEA2DD", "#DFF3AF"][i]]); }); }
+    }
+    if (!filas.length) return "";
+    return '<div class="g-dia"><img class="g-forma" src="assets/forma-estrella.png" alt=""><div class="g-tit">' + esc(tit) + "</div>" + barras(filas) + "</div>";
   }
   function mostrarEmi(n, zona) {
     S.emi = S.emi || {}; var previa = S.emi[n] || {}, ins = insightDia(n);
-    S.emi[n] = { t: ins.t, q: ins.q, r: previa.r || "" }; guardar();
+    S.emi[n] = { t: ins.t, q: ins.q, b: ins.b, p: ins.p, r: previa.r || "" }; guardar();
     var rapido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var av = '<img class="emi-av" src="assets/favicon.png" alt="">';
     zona.innerHTML = '<div class="emi-chat"><div class="emi-fila">' + av + '<div class="emi-col"><small>Emi</small><div class="burbuja" data-b1></div></div></div></div>';
     var chat = zona.querySelector(".emi-chat"), b1 = zona.querySelector("[data-b1]");
     function puntos(el) { el.className = "burbuja escribiendo"; el.innerHTML = "<i></i><i></i><i></i>"; }
-    function texto(el) { el.className = "burbuja"; el.innerHTML = esc(S.emi[n].t) + '<div class="emi-q">' + esc(S.emi[n].q) + "</div>"; }
+    function texto(el) {
+      var e = S.emi[n];
+      el.className = "burbuja emi-rica";
+      el.innerHTML = (e.b ? '<div class="emi-bien">💜 ' + esc(e.b) + "</div>" : "") + '<div class="emi-hallazgo">' + esc(e.t) + "</div>" + graficaDia(n) +
+        (e.p ? '<div class="emi-paso"><img src="assets/forma-destello.png" alt=""><div><small>Tu paso para esta semana</small>' + esc(e.p) + "</div></div>" : "") + '<div class="emi-q">' + esc(e.q) + "</div>";
+    }
     function cierre() {
       var box = document.createElement("div"); box.className = "emi-resp";
       box.innerHTML = '<label for="emi-r">Nota mental <span class="suave">(opcional)</span></label><textarea id="emi-r" placeholder="Una idea, una decisión o lo que quieras recordar de esto.">' + esc(S.emi[n].r) + '</textarea><button class="btn secundario chico" type="button" id="emi-g">Guardar nota mental</button>';
@@ -529,18 +573,24 @@
     var pIA = CFG.API ? (cacheIA[kIA] || (cacheIA[kIA] = iaDia(n))) : Promise.resolve(null);
     if (listaIA) espera = new Promise(function (ok) { setTimeout(ok, 600); });   // ya venía adelantado: casi sin esperar
     Promise.all([pIA, espera]).then(function (r) {
-      if (r[0]) { S.emi[n].t = r[0].t; S.emi[n].q = r[0].q; S.emi[n].ia = true; guardar(); sincronizar(true); }
+      if (r[0]) { S.emi[n].t = r[0].t; S.emi[n].q = r[0].q; if (r[0].b) S.emi[n].b = r[0].b; if (r[0].p) S.emi[n].p = r[0].p; S.emi[n].ia = true; guardar(); sincronizar(true); }
       texto(b1); setTimeout(cierre, 500);
     });
   }
+  // NUBES (Sofi, 30 nov 2026): solo SUS metas y SUS pasos (lo que ella escribió), nada más.
   function nubes() {
-    var out = "";
-    for (var n = 1; n <= 5; n++) { var e = S.emi && S.emi[n]; if (e && e.r) out += '<div class="nube-nota" style="--r:' + [-2, 1.5, -1, 2, -1.5][n - 1] + 'deg"><small>Día ' + n + "</small><p>" + esc(e.r) + "</p></div>"; }
-    return out ? '<div class="card nubes-card"><div class="res-label">Mis notas mentales</div><div class="nubes">' + out + "</div></div>" : "";
+    var out = "", giro = [-2, 1.5, -1, 2, -1.5, 1, -2.5, 1.8];
+    var d = datosEmi(), k = 0;
+    d.metas.forEach(function (m) { out += '<div class="nube-nota" style="--r:' + giro[k++ % 8] + 'deg"><small>Mi meta</small><p>' + esc(m.nombre) + (m.costo || m.para ? '<br><span class="nube-sub">' + [m.costo ? cop(m.costo) : "", m.para ? "para " + fechaLarga(m.para) : ""].filter(Boolean).join(" · ") + "</span>" : "") + "</p></div>"; });
+    var aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
+    if (aporte) out += '<div class="nube-nota" style="--r:' + giro[k++ % 8] + 'deg"><small>Mi paso</small><p>Apartar ' + esc(cop(aporte)) + " al mes</p></div>";
+    var e5 = S.emi && S.emi[5];
+    if (e5 && e5.r) out += '<div class="nube-nota" style="--r:' + giro[k++ % 8] + 'deg"><small>Mi primer paso en enero</small><p>' + esc(e5.r) + "</p></div>";
+    return out ? '<div class="card nubes-card"><div class="res-label">Mis metas y mis pasos</div><div class="nubes">' + out + "</div></div>" : "";
   }
   function analisisEmi() {
     var out = "";
-    for (var n = 1; n <= 5; n++) { var e = S.emi && S.emi[n]; if (e && e.t) out += '<div class="r-item"><div class="r-q">Día ' + n + " · Emi vio esto</div><div class=\"r-a\">" + esc(e.t) + "<br><br><em>" + esc(e.q) + "</em>" + (e.r ? "<br><br><strong>Mi nota mental:</strong> " + esc(e.r) : "") + "</div></div>"; }
+    for (var n = 1; n <= 5; n++) { var e = S.emi && S.emi[n]; if (e && e.t) out += '<div class="r-item"><div class="r-q">Día ' + n + " · Emi vio esto</div><div class=\"r-a\">" + (e.b ? "💜 " + esc(e.b) + "<br><br>" : "") + esc(e.t) + (e.p ? "<br><br><strong>Tu paso:</strong> " + esc(e.p) : "") + "<br><br><em>" + esc(e.q) + "</em>" + (e.r ? "<br><br><strong>Mi nota mental:</strong> " + esc(e.r) : "") + "</div></div>"; }
     return out ? '<div class="card emi-analisis"><div class="res-label">Lo que vio Emi</div>' + out + "</div>" : "";
   }
   function pagResumen() {
