@@ -13,5 +13,9 @@ window.CAL_CFG = {
   CALC110_URL: "https://feminario.github.io/calculadora-feminario/",
   MAPA_URL: "https://feminario.github.io/Tu-mapa-de-dinero/",
   INSTAGRAM: "https://www.instagram.com/feminario.co/",
+  // Supuestos EDUCATIVOS del simulador del día 3 (rentabilidad efectiva anual). Pendiente que el equipo los confirme.
+  TASAS: { ahorros: 0.01, cdt: 0.09, portafolio: 0.11 },
+  // Tasas típicas (efectiva anual) para estimar una deuda cuando ella no sabe su tasa. Siempre se dice que es estimada.
+  TASA_TIPICA: [0.28, 0.22, 0.13, 0.17, 0.13, 0, 0.2],
   // Para probar sin esperar las fechas: abre cualquier página con ?preview=1
 };

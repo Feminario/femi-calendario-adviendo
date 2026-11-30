@@ -8,6 +8,13 @@
   var ALM = (function () { try { return DEMO ? window.sessionStorage : window.localStorage; } catch (e) { return null; } })();
   var PREVIEW = DEMO || /[?&]preview=1/.test(location.search) || !!CFG.PREVIEW;
   var S = cargar();
+  // DEMO con datos de ejemplo (Sofi, 30 nov 2026): para ver cómo responde Emi sin llenar todo
+  if (DEMO && !(S.v && S.v.d1_ing)) S = { id: "cdemo00000", nombre: "Laura", email: "demo@feminario.co", wa: "3000000000", permiso: true, listo: {}, emi: {}, v: {
+    d1_ing: [{ v: "4200000" }, { t: "var", n: "Clases", v: "600000" }], d1_nec: [{ n: "Arriendo", v: "1400000" }, { n: "Mercado y servicios", v: "900000" }, { n: "Cuota de la tarjeta", v: "350000" }], d1_gus: [{ n: "Salidas y domicilios", v: "950000" }, { n: "Suscripciones", v: "120000" }],
+    d1_aho_mes: "250000", d1_ahorros: [{ v: "2500000" }], d1_metas: [{ c: "Un viaje", n: "Viajar a Europa", a: "12000000", b: "2028-02" }, { c: "Fondo de emergencia", n: "Fondo de emergencia", a: "8000000", b: "2027-06" }],
+    d2_tuvo: "si", d2_deudas: [{ tj: "0", n: "Tarjeta", v: "4800000", cuota: "350000", tasa: "28" }, { tj: "1", n: "Libre inversión", v: "6000000", cuota: "420000" }], d2_extra: "150000",
+    d3_camino: "no", d3_aporte: "250000", d3_edad: "31", d4_carta: "Querida yo: ojalá ya hayas viajado a Europa sin deudas y con tu fondo completo. Gracias por no rendirte.",
+    d5_para: "Mi mamá", d5_cel: "3001234567", d5_carta: "Gracias por enseñarme a ahorrar desde chiquita y por mostrarme que se puede salir adelante." } };
 
   /* ───────── estado ───────── */
   function cargar() {
@@ -48,7 +55,7 @@
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function toNum(x) { if (x === undefined || x === "" || x === null) return 0; if (typeof x === "number") return isFinite(x) ? x : 0; var n = parseFloat(String(x).replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "")); return isFinite(n) ? n : 0; }
   function num(k) { return toNum(S.v[k]); }
-  function cop(n) { return "$ " + Math.round(n).toLocaleString("es-CO"); }
+  function cop(n) { return "$\u00a0" + Math.round(n).toLocaleString("es-CO"); }
   function fechaDia(n) { var i = CFG.INICIO || [2026, 11, 30]; return new Date(i[0], i[1] - 1, i[2] + n - 1); }
   function abierto(n) { if (PREVIEW) return true; if (HASTA !== null) return n <= HASTA; var h = new Date(); h.setHours(0, 0, 0, 0); return h >= fechaDia(n); }
   function fechaTxt(n) { return fechaDia(n).toLocaleDateString("es-CO", { day: "numeric", month: "long" }); }
@@ -57,12 +64,13 @@
   function confeti(o) { try { window.lanzarConfeti && window.lanzarConfeti(o); } catch (e) {} }
   function pre() { return DEMO ? "?demo=1" : (PREVIEW && !CFG.PREVIEW ? "?preview=1" : ""); }
   function preY() { var p = pre(); return p ? "&" + p.slice(1) : ""; }
-  function bandaDemo() { return DEMO ? '<div class="demo-banda">Modo demo: puedes llenar todo, pero nada se guarda. Se borra al cerrar la pestaña.</div>' : ""; }
+  function bandaDemo() { return ""; }
   function urlDe(clave) {
     var map = { calc110: CFG.CALC110_URL, portafolio: "https://feminario.github.io/construye-tu-portafolio/" };
     return map[clave] || clave;
   }
-  var ESTRELLA = '<img class="estrella" src="assets/forma-estrella-morada.png" alt="">';
+  var ESTRELLA = '<img class="estrella" src="assets/nv-arbol.png" alt="">';
+  var REGALO = '<svg class="regalo" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="26" width="44" height="32" rx="4" fill="#FBF3E4" stroke="#4C4F68" stroke-width="2.5"/><rect x="6" y="18" width="52" height="11" rx="3" fill="#FBF3E4" stroke="#4C4F68" stroke-width="2.5"/><rect x="28" y="18" width="8" height="40" fill="#B79BE8" stroke="#4C4F68" stroke-width="2"/><path d="M32 18c-6-10-18-10-16-2 1 4 9 3 16 2zM32 18c6-10 18-10 16-2-1 4-9 3-16 2z" fill="#B79BE8" stroke="#4C4F68" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 40q5-4 10 0t10 0 10 0 8 0" fill="none" stroke="#CEA2DD" stroke-width="2.5" stroke-linecap="round"/></svg>';
   var CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3" fill="#7E84AE"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#7E84AE" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
   /* ───────── identidad (solo el nombre) ───────── */
@@ -152,6 +160,7 @@
     h += '<input type="text" data-f="n" placeholder="' + esc(b.ph || "") + '" value="' + esc(x.n || "") + '">';
     h += '<div class="monto-wrap"><span>$</span><input type="text" inputmode="numeric" data-f="v" data-moneda="1" placeholder="' + (b.tipo === "bien" ? "¿Cuánto vale hoy?" : b.tipo === "deuda" ? "¿Cuánto debes?" : x.t === "var" && b.tipo === "ingreso" ? "Promedio al mes" : "Valor") + '" value="' + mil(x.v) + '"></div>';
     if (b.cuota) h += '<div class="monto-wrap"><span>$</span><input type="text" inputmode="numeric" data-f="cuota" data-moneda="1" placeholder="Cuota al mes" value="' + mil(x.cuota) + '"></div>';
+    if (b.tasa) h += '<input type="text" inputmode="decimal" data-f="tasa" placeholder="Tasa de interés anual en % (si la sabes)" value="' + esc(x.tasa || "") + '">';
     if (b.tipo === "bien") {
       h += '<div class="mini-lbl">¿Ya es tuyo?</div><div class="estados"><button type="button" class="estado' + (x.est === "mio" ? " sel" : "") + '" data-set="est" data-val="mio">Ya es mío</button><button type="button" class="estado' + (x.est === "pagando" ? " sel" : "") + '" data-set="est" data-val="pagando">Lo estoy pagando</button></div>';
       if (x.est === "pagando") h += '<div class="mini-lbl">¿Cuánto te falta por pagar?</div><div class="monto-wrap"><span>$</span><input type="text" inputmode="numeric" data-f="debo" data-moneda="1" placeholder="Saldo de la deuda" value="' + mil(x.debo) + '"></div>';
@@ -184,6 +193,66 @@
       setV(b.id, cur.length ? cur : [{}]); pintarBal(box, b); recalcular(raiz);
     });
   }
+
+  /* ───────── 50/30/20, simuladores y mensajes (Andrea, 30 nov 2026) ───────── */
+  function mes503020() {
+    var ing = sumaV("d1_ing"), nec = sumaV("d1_nec"), gus = sumaV("d1_gus"), aho = num("d1_aho_mes");
+    if (!ing || !(nec || gus)) return null;
+    return { ing: ing, nec: nec, gus: gus, aho: aho, pn: nec / ing * 100, pg: gus / ing * 100, pa: aho / ing * 100, libre: ing - nec - gus - aho };
+  }
+  function tasaDe(x) {
+    var t = parseFloat(String(x.tasa || "").replace(",", "."));
+    if (isFinite(t) && t >= 0 && t < 300) return { ea: t / 100, estimada: false };
+    var L = CFG.TASA_TIPICA || [], j = x.tj !== undefined && x.tj !== "" ? +x.tj : 6;
+    return { ea: L[j] !== undefined ? L[j] : 0.2, estimada: true };
+  }
+  function deudasSim() {
+    return itemsDe("d2_deudas").filter(function (x) { return toNum(x.v) > 0; }).map(function (x) {
+      var t = tasaDe(x), r = Math.pow(1 + t.ea, 1 / 12) - 1, saldo = toNum(x.v);
+      return { saldo: saldo, cuota: toNum(x.cuota) || Math.max(saldo * 0.03, 1), r: r, estimada: t.estimada };
+    });
+  }
+  // Mes a mes: cada deuda suma su interés y paga su cuota; el aporte extra (y la cuota de una deuda ya pagada) va a la de mayor tasa
+  function simular(ds, extra) {
+    var d = ds.map(function (x) { return { s: x.saldo, c: x.cuota, r: x.r }; }), m = 0, int = 0;
+    while (d.some(function (x) { return x.s > 0.5; }) && m < 600) {
+      m++; var sobra = extra;
+      d.forEach(function (x) { if (x.s <= 0.5) { sobra += extra ? x.c : 0; return; } var i = x.s * x.r; int += i; x.s += i; var p = Math.min(x.c, x.s); x.s -= p; if (x.s <= 0.5) sobra += extra ? x.c - p : 0; });
+      d.filter(function (x) { return x.s > 0.5; }).sort(function (a, b) { return b.r - a.r; }).forEach(function (x) { var p = Math.min(sobra, x.s); x.s -= p; sobra -= p; });
+    }
+    return { meses: m, int: Math.round(int) };
+  }
+  function meses(n) { var a = Math.floor(n / 12), r = n % 12; return (a ? a + (a === 1 ? " año" : " años") : "") + (a && r ? " y " : "") + (r || !a ? r + (r === 1 ? " mes" : " meses") : ""); }
+  function crece(ini, ap, ea, anios) { var r = Math.pow(1 + ea, 1 / 12) - 1, n = anios * 12; return r ? ini * Math.pow(1 + r, n) + ap * ((Math.pow(1 + r, n) - 1) / r) : ini + ap * n; }
+  function anioMeta(ini, ap, ea, meta) { for (var y = 1; y <= 70; y++) if (crece(ini, ap, ea, y) >= meta) return y; return null; }
+  // Mensaje para el grupo de WhatsApp con lo que ELLA escribió ese día (sin montos de su plata, solo metas y avances)
+  // Mensaje para el grupo de WhatsApp: SOLO aparece cuando ya escribió lo de ese día (si no, vacío y el bloque se oculta)
+  function msgWa(k) {
+    var ms = filasDe("d1_metas").filter(function (f) { return f.n || f.c; }), m0 = ms[0], meta = m0 ? (m0.n || m0.c) + (m0.b ? " para " + fmtFecha(m0.b) : "") : "";
+    var cita = function (id, n) { var t = corto(String(getV(id) || "").trim(), n || 160); return t.length > 3 ? t : ""; };
+    if (k === 1) return meta ? "Hoy le puse nombre y fecha a mi meta: " + meta + (ms.length > 1 ? " (y " + (ms.length - 1 === 1 ? "una más" : (ms.length - 1) + " más") + ")" : "") + ". ¿Cuál es la tuya? 💜" : "";
+    if (k === 2) {
+      var tv = getV("d2_tuvo"), sorp = cita("d2_sorpresa"), ds = deudasSim(), x = toNum(getV("d2_extra")), extra = "";
+      if (tv === "si" && ds.length && x) { var a = simular(ds, 0), b = simular(ds, x); if (a.meses < 600 && a.meses > b.meses) extra = " Con un abono extra puedo terminarlas " + (a.meses - b.meses) + " meses antes 💪"; }
+      if (!tv && !sorp) return "";
+      return (tv === "nunca" ? "Hoy confirmé que no tengo deudas 🌱" : "Hoy miré mis deudas sin miedo ni culpa.") + extra + (sorp ? " Lo que más me sorprendió: «" + sorp + "»." : "") + " ¿Y a ti?";
+    }
+    if (k === 3) { var ap = toNum(getV("d3_sim_ap")) || sumaV("d3_aportes") || toNum(getV("d3_aporte")); return ap ? "Hoy simulé cuánto crecería mi plata si invierto cada mes" + (m0 ? " para " + (m0.n || m0.c) : "") + ". ¿Tú ya inviertes o estás empezando? 🌱" : ""; }
+    if (k === 4) { var c4 = cita("d4_carta", 140); return c4 ? "Hoy le escribí una carta a mi yo de diciembre de 2027 ✨ Un pedacito: «" + c4 + "»" : ""; }
+    var para = String(getV("d5_para") || "").trim(), c5 = cita("d5_carta", 140);
+    return c5 ? "Hoy le escribí una carta a " + (para || "una mujer que admiro") + " 💌 «" + c5 + "» ¿A quién le escribirías tú?" : "";
+  }
+
+  // MENSAJE PARA EL GRUPO (Sofi, 30 nov 2026): se arma con lo que ELLA escribió y solo aparece al final, después de completar el día
+  function cajaWa(n) {
+    var m = msgWa(n); if (!m) return "";
+    return '<div class="wa wa-fin"><b>💬 Comparte tu día en el grupo de WhatsApp</b><span class="suave wa-nota">Lo armamos con lo que escribiste hoy. Cópialo y pégalo en el grupo.</span><textarea readonly class="wa-txt" rows="4">' + esc(m) + '</textarea><button type="button" class="btn chico" data-wa-copiar>Copiar mensaje</button></div>';
+  }
+  function emiAvatar(cls) { return '<span class="emi-logo ' + (cls || "") + '"><img class="emi-cara" src="assets/favicon.png" alt="Emi"><img class="emi-gorro" src="assets/gorro-emi.png" alt=""></span>'; }
+  function cajaEnlace() {
+    return '<p class="guarda-txt">Guarda este enlace: aquí vuelves cada día. Ábrelo siempre desde este mismo celular para no perder tu avance.</p>';
+  }
+  function enlazarGuarda(raiz) { raiz.querySelectorAll("[data-guarda]").forEach(function (bt) { bt.onclick = function () { var i = bt.parentNode.querySelector("input"); i.select(); try { navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand("copy"); } bt.textContent = "Copiado ✓"; }; }); }
 
   /* ───────── calculadoras ───────── */
   var R = 0.08 / 12;
@@ -223,7 +292,10 @@
       var f = CALCS[el.getAttribute("data-calc")]; var r = f ? f() : null;
       if (r) { el.innerHTML = r.html; el.hidden = false; } else { el.innerHTML = ""; el.hidden = true; }
     });
+    VIVOS.forEach(function (f) { try { if (!f.el || f.el.isConnected) f(); } catch (e) {} });
+    raiz.querySelectorAll("[data-wa-k]").forEach(function (t) { var k = +t.getAttribute("data-wa-k"); if (!k) return; var m = msgWa(k); t.value = m; t.closest(".wa").hidden = !m; });
   }
+  var VIVOS = [];
 
   /* ───────── bloques ───────── */
   function campoNum(c) {
@@ -237,14 +309,17 @@
     if (b.t === "bal") return '<div class="bloque"><h3>' + b.titulo + '</h3><div data-bal="' + b.id + '"></div></div>';
     if (b.t === "embudo") return '<div class="bloque" data-embudo="' + b.id + '"></div>';
     if (b.t === "link") return '<div class="enlace"><a class="btn secundario" target="_blank" rel="noopener" href="' + esc(urlDe(b.url)) + '">' + b.texto + "</a></div>";
-    if (b.t === "wa") return '<div class="wa"><b>Mensaje para el grupo de WhatsApp</b><textarea readonly class="wa-txt">' + esc(b.texto) + '</textarea><button type="button" class="btn secundario chico" data-wa-copiar>Copiar</button></div>';
+    if (b.t === "wa" && b.k) return "";
+    if (b.t === "wa") return '<div class="wa"' + (b.k && !msgWa(b.k) ? " hidden" : "") + '><b>Mensaje para el grupo de WhatsApp</b><span class="suave wa-nota">Se arma con lo que escribiste hoy. Cópialo y pégalo en el grupo.</span><textarea readonly class="wa-txt" data-wa-k="' + (b.k || 0) + '">' + esc(b.k ? msgWa(b.k) : b.texto || "") + '</textarea><button type="button" class="btn secundario chico" data-wa-copiar>Copiar</button></div>';
+    if (b.t === "tel" || b.t === "linea") return '<label for="' + b.id + '">' + b.label + '</label><input type="' + (b.t === "tel" ? 'tel" inputmode="tel' : "text") + '" id="' + b.id + '" data-id="' + b.id + '" placeholder="' + esc(b.ph || "") + '" value="' + esc(getV(b.id) || "") + '">';
     if (b.t === "custom") return '<div data-custom="' + b.k + '"></div>';
     return "";
   }
   function pintarEmbudo(box, b, raiz) {
     var v = getV(b.id), op = b.ops.filter(function (o) { return o.v === v; })[0];
+    VIVOS = VIVOS.filter(function (f) { return !f.el || f.el.isConnected; });
     box.innerHTML = '<h3>' + b.titulo + '</h3><div class="ops">' + b.ops.map(function (o) { return '<button type="button" class="op' + (o.v === v ? " on" : "") + '" data-op="' + o.v + '"><img src="assets/' + o.img + '" alt=""><b>' + o.t + "</b><small>" + o.sub + "</small></button>"; }).join("") + "</div>" + (op ? '<div class="emb-cuerpo">' + op.bloques.map(render).join("") + "</div>" : "");
-    enlazar(box);
+    enlazar(box); iniciarCustom(box); enlazarWa(box); recalcular(raiz || box);
     box.querySelectorAll("[data-op]").forEach(function (bt) { bt.onclick = function () { setV(b.id, bt.getAttribute("data-op")); pintarEmbudo(box, b, raiz); }; });
   }
   function bloqueDe(id, bloques) { var out = null; (function rec(bs) { bs.forEach(function (b) { if (b.id === id) out = b; if (b.t === "embudo") b.ops.forEach(function (o) { rec(o.bloques); }); }); })(bloques); return out; }
@@ -267,20 +342,129 @@
   var CUSTOM = {
     sesion: function (el) {
       var se = CFG.SESION || {};
-      el.innerHTML = '<div class="sesion"><img src="assets/fundadoras.jpg" alt="Andre y Tina"><div><b>Sesión con Andre y Tina</b><span>' + esc(se.cuando || "") + "</span>" +
+      el.innerHTML = '<div class="sesion"><img src="assets/andre-tina-navidad.jpg" alt="Andre y Tina"><div><b>Sesión con Andre y Tina</b><span>' + esc(se.cuando || "") + "</span>" +
         (se.enlace ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(se.enlace) + '">Entrar a la sesión</a>' : '<span class="suave">El enlace de conexión aparece aquí el día de la sesión.</span>') + "</div></div>";
     },
+    // 50/30/20 de su mes normal (día 1)
+    regla503020: function (el) {
+      function pinta() {
+        var m = mes503020();
+        if (!m) { el.innerHTML = '<p class="suave centro">Pon lo que te entra y tus gastos para ver cómo está tu mes frente al 50/30/20.</p>'; return; }
+        var fila = function (et, real, ideal, color, txt) { return '<div class="r5-fila"><div class="r5-top"><b>' + et + "</b><span>" + Math.round(real) + " % <small>(ideal " + ideal + " %)</small></span></div>" +
+          '<div class="r5-pista"><i style="--w:' + Math.min(100, real) + "%;background:" + color + '"></i><em style="left:' + ideal + '%"></em></div><div class="r5-txt">' + txt + "</div></div>"; };
+        var dif = function (real, ideal, mas) { var d = Math.round((real - ideal) / 100 * m.ing); return Math.abs(real - ideal) < 3 ? "Justo en lo sano." : (d > 0) === mas ? "Vas " + cop(Math.abs(d)) + " por encima de lo ideal." : "Tienes " + cop(Math.abs(d)) + " de margen."; };
+        el.innerHTML = '<div class="r5"><div class="res-label">Tu mes frente al 50/30/20</div>' +
+          fila("Necesidades", m.pn, 50, "#7E84AE", dif(m.pn, 50, true)) + fila("Gustos", m.pg, 30, "#CEA2DD", dif(m.pg, 30, true)) +
+          fila("Ahorro e inversión", m.pa, 20, "#9BC53D", m.pa >= 20 ? "¡Ya apartas lo sano para tu futuro!" : "Te faltan " + cop(Math.round((20 - m.pa) / 100 * m.ing)) + " al mes para llegar al 20 %.") +
+          (m.libre > 0 ? '<div class="r5-libre">Te quedan <b>' + cop(m.libre) + "</b> al mes sin destino. Mañana vemos qué hacer con ellos.</div>" : m.libre < 0 ? '<div class="r5-libre alerta">Gastas ' + cop(-m.libre) + " más de lo que te entra.</div>" : "") + "</div>";
+      }
+      pinta.el = el; VIVOS.push(pinta); pinta();
+    },
+    duende_intro: function (el) {
+      el.innerHTML = '<div class="duende-intro">' + emiAvatar("grande") + '<div><b>¡Hola! Soy Emi, tu duende de Navidad 🎄</b><p>Estos cinco días voy a estar contigo. Tú escribes tus números y tus metas; yo, al terminar cada día, te dejo lo que veo en ellos y un paso para seguir. Empecemos por cómo está tu mes de verdad.</p></div></div>';
+    },
+    foto_navidad: function (el) {
+      el.innerHTML = '<div class="foto-nav"><img src="assets/andre-tina-navidad.jpg" alt="Andre y Tina con gorros de Navidad"><p>Hablar de deudas no es fácil. Aquí no hay culpa: solo números y un plan. <b>— Andre y Tina</b></p></div>';
+    },
+    // Simulador de deudas: aporte extra → cuánto antes termina y cuántos intereses se ahorra; se compara con lo que le queda libre (día 1)
+    sim_deuda: function (el) {
+      if (getV("d2_extra") === undefined) setV("d2_extra", "");
+      el.innerHTML = '<div class="sim"><div class="res-label">Simulador: ¿y si le abonas un poco más?</div><label for="sim-extra">Aporte extra al mes</label><div class="sim-in"><input type="range" id="sim-extra" min="0" max="2000000" step="50000"><b data-x></b></div><div data-r></div></div>';
+      var rg = el.querySelector("#sim-extra"), out = el.querySelector("[data-r]"), lab = el.querySelector("[data-x]");
+      rg.value = toNum(getV("d2_extra")) || 100000;
+      function pinta() {
+        var ds = deudasSim(), x = +rg.value; lab.textContent = cop(x); setV("d2_extra", String(x));
+        if (!ds.length) { out.innerHTML = '<p class="suave">Pon arriba cuánto debes y la cuota para simular.</p>'; return; }
+        var a = simular(ds, 0), b = simular(ds, x), m = mes503020(), libre = m ? m.libre : null, h = "";
+        var est = ds.some(function (d) { return d.estimada; }) ? '<div class="suave sim-nota">Usamos una tasa típica para las deudas sin tasa. Cámbiala por la tuya si la sabes.</div>' : "";
+        if (a.meses >= 600) h = '<p class="sim-alerta">Con tus cuotas actuales la deuda casi no baja: los intereses se comen el pago.</p>';
+        else h = '<div class="sim-cmp"><div><small>Sin aporte extra</small><b>' + meses(a.meses) + "</b><span>Intereses: " + cop(a.int) + '</span></div><div class="on"><small>Con ' + cop(x) + " extra</small><b>" + meses(b.meses) + "</b><span>Intereses: " + cop(b.int) + "</span></div></div>" +
+          (a.meses > b.meses ? '<div class="sim-gana">Terminas <b>' + (a.meses - b.meses) + " meses antes</b> y te ahorras <b>" + cop(a.int - b.int) + "</b> en intereses.</div>" : "");
+        if (libre !== null) {
+          if (libre <= 0) h += '<div class="puerta"><b>Hoy tu mes no deja plata para un aporte extra.</b> No es tu culpa: con lo que entra no alcanza para todo. La otra puerta es que tu plata <b>crezca</b>: mañana vemos cómo invertir, aunque sea poco.</div>';
+          else if (x > libre) h += '<div class="puerta"><b>Ese aporte es más de lo que te queda libre (' + cop(libre) + ' al mes, según tu día 1).</b> Si no alcanza, la salida no es solo gastar menos: es hacer que tu plata crezca. Eso lo vemos mañana.</div>';
+          else h += '<div class="sim-ok">Este aporte cabe en lo que te queda libre (' + cop(libre) + ' al mes). 💜</div>';
+        }
+        out.innerHTML = h + est;
+      }
+      rg.oninput = pinta; pinta.el = el; VIVOS.push(pinta); pinta();
+    },
+    puerta_inversion: function (el) {
+      el.innerHTML = '<div class="puerta"><b>Sin deudas, tu plata puede trabajar para ti.</b> Lo que hoy no se va en cuotas puede crecer: mañana simulamos cuánto podrías tener invirtiendo cada mes.</div>';
+    },
+    // Simulador de inversión: aporte mensual → valor en el tiempo y edad de retiro; cuenta de ahorros vs CDT vs portafolio diversificado
+    sim_inv: function (el) {
+      el.innerHTML = '<div class="sim"><div class="res-label">Simulador: ¿en cuánto se convierte?</div>' +
+        '<div class="sim-2"><label>Invierto al mes ($)<input type="text" inputmode="numeric" id="si-ap" placeholder="$"></label><label>Mi edad<input type="text" inputmode="numeric" id="si-edad" placeholder="Años"></label></div><div data-r></div></div>';
+      var ap = el.querySelector("#si-ap"), ed = el.querySelector("#si-edad"), out = el.querySelector("[data-r]");
+      function base() { return toNum(getV("d3_sim_ap")) || sumaV("d3_aportes") || toNum(getV("d3_aporte")) || num("d1_aho_mes") || 0; }
+      ap.value = base() ? Number(base()).toLocaleString("es-CO") : ""; ed.value = getV("d3_edad") || "";
+      ap.oninput = function () { var d = ap.value.replace(/\D/g, ""); ap.value = d ? Number(d).toLocaleString("es-CO") : ""; setV("d3_sim_ap", d); pinta(); };
+      ed.oninput = function () { ed.value = ed.value.replace(/\D/g, "").slice(0, 2); setV("d3_edad", ed.value); pinta(); };
+      function pinta() {
+        var a = toNum(getV("d3_sim_ap")) || base(), edad = +getV("d3_edad") || 0, ini = sumaV("d3_activos"), T = CFG.TASAS || { ahorros: 0.01, cdt: 0.09, portafolio: 0.11 };
+        if (!a) { out.innerHTML = '<p class="suave">Escribe cuánto podrías invertir al mes.</p>'; return; }
+        var V = [["Cuenta de ahorros", T.ahorros, "#C2CBFF"], ["CDT", T.cdt, "#CEA2DD"], ["Portafolio diversificado", T.portafolio, "#7E84AE"]];
+        var anios = [5, 10, 20], max = crece(ini, a, T.portafolio, 20);
+        var h = '<div class="si-graf">' + anios.map(function (y) { return '<div class="si-col"><div class="si-barras">' + V.map(function (v, i) { var x = crece(ini, a, v[1], y); return '<i title="' + v[0] + ": " + cop(x) + '" style="--h:' + Math.max(2, Math.round(x / max * 100)) + "%;--d:" + (i * 0.12) + "s;background:" + v[2] + '"></i>'; }).join("") + "</div><small>" + y + " años</small></div>"; }).join("") + "</div>" +
+          '<div class="si-ley">' + V.map(function (v) { return '<span><i style="background:' + v[2] + '"></i>' + v[0] + " <b>" + cop(crece(ini, a, v[1], 20)) + "</b></span>"; }).join("") + '<span class="suave">En 20 años, solo guardando sin rendimiento: ' + cop(ini + a * 240) + "</span></div>";
+        var m = mes503020(), gastoMes = m ? m.nec + m.gus : sumaV("d2_gastos");
+        if (edad && gastoMes) {
+          var meta = gastoMes * 12 * 25, txt = V.map(function (v) { var y = anioMeta(ini, a, v[1], meta); return '<li><b>' + v[0] + ":</b> " + (y === null || edad + y > 90 ? "no alcanzaría antes de los 90" : "a los " + (edad + y) + " años") + "</li>"; }).join("");
+          h += '<div class="si-retiro"><b>¿A qué edad podrías retirarte?</b><span class="suave"> Para vivir con tu gasto de hoy (' + cop(gastoMes) + " al mes) necesitarías cerca de " + cop(meta) + ".</span><ul>" + txt + "</ul></div>";
+        } else h += '<p class="suave">Pon tu edad para ver a qué edad podrías retirarte.</p>';
+        out.innerHTML = h + '<div class="suave sim-nota">Supuestos educativos de rentabilidad anual: cuenta de ahorros ' + Math.round(T.ahorros * 100) + " %, CDT " + Math.round(T.cdt * 100) + " %, portafolio diversificado " + Math.round(T.portafolio * 100) + " %. No es una promesa ni asesoría personalizada.</div>";
+      }
+      pinta.el = el; VIVOS.push(pinta); pinta();
+    },
+    juntas: function (el) {
+      el.innerHTML = '<div class="juntas"><img src="assets/nv-arbol.png" alt=""><div><b>Por qué en Feminario invertimos juntas</b><p>Sola es fácil dejarlo para después o asustarse cuando el mercado se mueve. Juntas aprendemos a armar un portafolio diversificado, nos acompañamos cuando dan nervios y celebramos cada aporte. Eso es el Club 365.</p><a class="btn secundario chico" target="_blank" rel="noopener" href="' + esc(CFG.CLUB_URL) + '">Conocer el Club 365</a></div></div>';
+    },
+    duende: function (el) {
+      el.innerHTML = '<div class="duende"><img class="duende-ico" src="assets/nv-arbol.png" alt=""><div><b>Regálale esto a una mujer que admires</b><p>Escríbele una carta. Emi se la lleva por WhatsApp y le regala un descuento para que ella también sea parte de Feminario.</p></div></div>';
+    },
     enviar_carta: function (el) {
-      el.innerHTML = '<button class="btn secundario" type="button" id="carta-wa">Enviar mi carta por WhatsApp</button>';
-      el.querySelector("#carta-wa").onclick = function () { window.open("https://wa.me/?text=" + encodeURIComponent(getV("d5_carta") || ""), "_blank"); };
+      el.innerHTML = '<div class="carta-env"><button class="btn" type="button" id="carta-go">🎁 Que Emi se la regale</button><div data-r></div></div>';
+      var out = el.querySelector("[data-r]"), bt = el.querySelector("#carta-go");
+      function waPropio(cel, para, carta) {
+        var t = "Hola " + para + " 💌 Te escribí esta carta en el calendario de adviento de Feminario:\n\n" + carta + (CFG.DESCUENTO_URL ? "\n\nY de regalo, un descuento para que seas parte de Feminario: " + CFG.DESCUENTO_URL : "");
+        return "https://wa.me/57" + cel + "?text=" + encodeURIComponent(t);
+      }
+      if (S.cartaEnviada) { out.innerHTML = '<div class="sim-ok">Tu carta ya va en camino con Emi. 💌</div>'; bt.hidden = true; return; }
+      bt.onclick = function () {
+        var para = String(getV("d5_para") || "").trim(), cel = String(getV("d5_cel") || "").replace(/\D/g, "").slice(-10), carta = String(getV("d5_carta") || "").trim();
+        if (!para || cel.length !== 10 || carta.length < 20) { out.innerHTML = '<p class="error">Escribe su nombre, su celular (10 dígitos) y tu carta.</p>'; return; }
+        if (DEMO || !CFG.API) { out.innerHTML = '<div class="sim-ok">(Demo) Aquí Emi le regalaría tu carta.</div>'; return; }
+        bt.disabled = true; bt.textContent = "Enviando…";
+        fetch(CFG.API + "/carta", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: S.id, de: S.nombre, para: para, cel: cel, carta: carta }) })
+          .then(function (r) { return r.json(); }).then(function (j) {
+            if (j && j.ok) { S.cartaEnviada = true; guardar(); bt.hidden = true; confeti({ n: 140 }); out.innerHTML = '<div class="sim-ok">¡Listo! Emi le entrega tu carta a ' + esc(para) + ' por WhatsApp (entre 7 a. m. y 7 p. m.), con su regalo. 💌</div>'; return; }
+            bt.disabled = false; bt.textContent = "🎁 Que Emi se la regale";
+            out.innerHTML = '<div class="puerta">' + (j && j.tope ? "Emi ya regaló todas las cartas que podía 🎄. " : "No pudimos enviarla ahora. ") + 'Envíasela tú desde tu WhatsApp: el mensaje ya va listo.</div><a class="btn secundario" target="_blank" rel="noopener" href="' + esc(waPropio(cel, para, carta)) + '">Enviar desde mi WhatsApp</a>';
+          }).catch(function () { bt.disabled = false; bt.textContent = "🎁 Que Emi se la regale"; out.innerHTML = '<a class="btn secundario" target="_blank" rel="noopener" href="' + esc(waPropio(cel, para, carta)) + '">Enviar desde mi WhatsApp</a>'; });
+      };
     }
   };
 
+  function iniciarCustom(root) { root.querySelectorAll("[data-custom]").forEach(function (c) { if (c.__ok) return; c.__ok = 1; var f = CUSTOM[c.getAttribute("data-custom")]; if (f) f(c); }); }
+  function enlazarWa(root) { root.querySelectorAll("[data-wa-copiar]").forEach(function (bt) { bt.onclick = function () { var t = bt.parentNode.querySelector(".wa-txt"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand("copy"); } bt.textContent = "Copiado ✓"; }; }); }
+
   /* ───────── gracias final ───────── */
   function gracias() {
-    return '<div class="gracias"><img src="assets/fundadoras.jpg" alt="Andre y Tina"><h2>Gracias por recorrer este camino con nosotras</h2><p>Terminaste los cinco días: ahora sabes dónde estás y hacia dónde vas. Cada paso que diste cuenta, y no vas sola.</p><p class="firma">Andre y Tina</p><a class="btn" href="resumen.html' + pre() + '">Ver mi Wrapped financiero</a></div>' + nubes();
+    return '<div class="gracias"><img src="assets/andre-tina-navidad.jpg" alt="Andre y Tina">' + arbolFinal(5) + '<h2>Gracias por recorrer este camino con nosotras</h2><p>Terminaste los cinco días: ahora sabes dónde estás y hacia dónde vas. Cada paso que diste cuenta, y no vas sola.</p><p class="firma">Andre y Tina</p><a class="btn" href="resumen.html' + pre() + '">Ver mi Wrapped financiero</a></div>' + nubes();
   }
 
+  // REGALO QUE SE ABRE (Sofi, 30 nov 2026): la primera vez que abre un día, la tapa sale volando y aparece la ilustración del día
+  function cabezaDia(n, d) {
+    if (S.foto) return '<span class="dia-foto"><img class="dia-foto-img" src="' + S.foto + '" alt=""><img class="dia-foto-gorro" src="assets/gorro-emi.png" alt=""></span>';
+    return '<img class="dia-img" src="assets/' + d.img + '" alt="">';
+  }
+  // ÁRBOL FINAL (Sofi): al terminar, el árbol se enciende luz por luz
+  var LUCES_ARBOL = [[49, 9, "#FFD66B", 1], [44, 26, "#F7A8C8"], [59, 28, "#FFF3B0"], [29, 43, "#B8A6F0"], [43, 45, "#FFF3B0"], [59, 45, "#F59356"], [25, 54, "#FFF3B0"], [75, 58, "#F59356"], [53, 61, "#B8A6F0"], [38, 65, "#FFF3B0"], [21, 67, "#F7A8C8"], [65, 75, "#B8A6F0"], [82, 74, "#FFF3B0"]];
+  function arbolFinal(k) {
+    var ls = LUCES_ARBOL.filter(function (l, i) { return k >= 5 || (!l[3] && i <= Math.round((LUCES_ARBOL.length - 1) * k / 5)); });
+    return '<div class="arbol-final' + (k >= 5 ? " completo" : "") + '" aria-hidden="true"><img src="assets/xm-arbol.png" alt="">' + ls.map(function (l, i) { return '<i class="luz' + (l[3] ? " estrella" : "") + '" style="left:' + l[0] + "%;top:" + l[1] + "%;--c:" + l[2] + ";--d:" + (0.6 + i * 0.18).toFixed(2) + 's"></i>'; }).join("") + "</div>";
+  }
   /* ───────── página de un día ───────── */
   function pagDia() {
     var n = parseInt((location.search.match(/[?&]d=(\d+)/) || [])[1], 10), D = window.DIAS, d = D && D[n - 1];
@@ -292,18 +476,18 @@
       DIA_ACT = n;
       raiz.innerHTML =
         bandaDemo() + '<div class="dia-top"><a href="index.html' + pre() + '" class="volver">← Camino</a><img class="dia-logo" src="assets/logo-feminario.png" alt="Feminario"><span class="prog">' + n + "/" + total() + "</span></div>" +
-        '<div class="dia-head"><img class="dia-img" src="assets/' + d.img + '" alt=""><h1>' + esc(d.titulo) + "</h1></div>" +
+        '<div class="dia-head">' + cabezaDia(n, d) + "<h1>" + esc(d.titulo) + "</h1></div>" +
         '<div class="card" id="cuerpo">' + d.bloques.map(render).join("") + "</div>" +
         '<div class="acciones"><button class="btn" id="fin" type="button">' + (S.listo[n] ? "Guardar cambios" : "Completar el día " + n) + "</button></div>";
       var cuerpo = raiz.querySelector("#cuerpo"); enlazar(cuerpo);
-      cuerpo.querySelectorAll("[data-custom]").forEach(function (c) { var f = CUSTOM[c.getAttribute("data-custom")]; if (f) f(c); });
-      cuerpo.querySelectorAll("[data-wa-copiar]").forEach(function (bt) { bt.onclick = function () { var t = bt.parentNode.querySelector(".wa-txt"); t.select(); try { navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand("copy"); } bt.textContent = "Copiado"; }; });
+      iniciarCustom(cuerpo); enlazarWa(cuerpo); recalcular(cuerpo);
       raiz.querySelector("#fin").onclick = function () {
         S.listo[n] = true; guardar(); sincronizar(true); confeti({ n: n === total() ? 260 : 110 }); window.scrollTo(0, 0);
-        var msgs = ["Tus metas ya tienen nombre y número.", "Verlas escritas pesa menos que imaginarlas.", "Diste un paso con tu plata.", "Le dejaste una promesa a tu yo del futuro.", "Compartir lo aprendido lo fija."];
+        var msgs = ["Ya sabes cómo está tu mes de verdad.", "Verlas escritas pesa menos que imaginarlas.", "Diste un paso con tu plata.", "Le dejaste una promesa a tu yo del futuro.", "Compartir lo aprendido lo fija."];
         raiz.innerHTML = (n === total() && hechos() === total() ? gracias() :
-          '<div class="card centro fin-dia">' + ESTRELLA + "<h2>¡Lo hiciste, " + esc(S.nombre) + "!</h2><p>" + msgs[n - 1] + '</p><a class="btn" href="index.html' + pre() + '">Volver al camino</a></div>') + '<div id="emi-zona"></div>';
-        mostrarEmi(n, raiz.querySelector("#emi-zona"));
+          '<div class="card centro fin-dia"><img class="fin-ilus" src="assets/' + ["nav-autonomia.png", "nav-dinero-poder.png", "nav-arbolito.png", "nav-autonomia.png", "nav-dinero-poder.png"][n - 1] + '" alt="">' + "<h2>¡Lo hiciste, " + esc(S.nombre) + "!</h2><p>" + msgs[n - 1] + '</p><a class="btn" href="index.html' + pre() + '">Volver al camino</a></div>') + '<div id="emi-zona"></div>' + cajaWa(n);
+        enlazarGuarda(raiz);
+        mostrarEmi(n, raiz.querySelector("#emi-zona")); enlazarWa(raiz);
       };
     });
   }
@@ -325,6 +509,7 @@
     var raiz = document.getElementById("app");
     if (!(S.nombre && (DEMO || (S.email && S.permiso)))) { pedirIdentidad(raiz.querySelector("#identidad"), pagPortada); return; }   // el camino aparece solo después de dejar sus datos
     if (DEMO && !raiz.querySelector(".demo-banda")) raiz.insertAdjacentHTML("afterbegin", bandaDemo());
+    var ge = document.getElementById("guardar-enlace"); if (ge && !ge.__ok) { ge.__ok = 1; ge.innerHTML = cajaEnlace(); enlazarGuarda(ge); }
     pedirIdentidad(raiz.querySelector("#identidad"), function () {
       var ok = hechos();
       raiz.querySelector("#identidad").innerHTML =
@@ -333,46 +518,67 @@
       raiz.querySelector("#foto-in").onchange = function (e) { if (e.target.files[0]) subirFoto(e.target.files[0], function () { pagPortada(); }); };
     });
     var cont = raiz.querySelector("#puertas");
-    var PASO = 118, BANNER = 92, TOP = 20;
+    // CAMINO (Sofi, 30 nov 2026): sin recuadros de «Acto»; los títulos de cada etapa van como texto. Cada día muestra su nombre y su
+    // ilustración SOLO cuando se desbloquea (antes es un regalo cerrado con su fecha). La ruta es una línea punteada que da vueltas.
+    var PASO = 150, ETAPA = 64, TOP = 10;
     var items = [], y = TOP;
     window.DIAS.forEach(function (d, i) {
-      var primero = i === 0 || window.DIAS[i - 1].acto !== d.acto;
-      if (primero) { items.push({ banner: window.ACTOS[d.acto - 1], y: y }); y += BANNER; }
-      items.push({ d: d, y: y + 34 }); y += PASO;
+      if (i === 0 || window.DIAS[i - 1].acto !== d.acto) { items.push({ etapa: window.ACTOS[d.acto - 1], y: y }); y += ETAPA; }
+      items.push({ d: d, y: y + 30 }); y += PASO;
     });
-    var alto = y + 170;
+    var alto = y + 320;
     var proximo = 0; window.DIAS.forEach(function (d) { if (abierto(d.n) && !S.listo[d.n] && !proximo) proximo = d.n; });
-    var h = '<div class="camino" style="height:' + alto + 'px"><svg class="camino-svg" aria-hidden="true"><defs><linearGradient id="grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E84AE"/><stop offset=".5" stop-color="#CEA2DD"/><stop offset="1" stop-color="#F59356"/></linearGradient></defs><path id="ruta-base" class="ruta-base"/><path id="ruta-avance" class="ruta-avance"/></svg>';
+    S.visto = S.visto || {}; if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) window.DIAS.forEach(function (d) { if (abierto(d.n)) S.visto[d.n] = true; });
+    var nuevos = window.DIAS.filter(function (d) { return abierto(d.n) && !S.visto[d.n]; }).map(function (d) { return d.n; });
+    var h = '<div class="camino" style="height:' + alto + 'px"><svg class="camino-svg" aria-hidden="true"><defs><mask id="ruta-mask" maskUnits="userSpaceOnUse"><path id="ruta-trazo" class="ruta-trazo"/></mask></defs><path id="ruta-base" class="ruta-base"/><path id="ruta-avance" class="ruta-avance" mask="url(#ruta-mask)"/></svg>';
     items.forEach(function (it, k) {
-      if (it.banner) { var a = it.banner; h += '<div class="acto-banner" style="top:' + it.y + "px;--c:" + a.color + ";--k:" + k + '"><span>Acto ' + a.id + "</span><strong>" + a.nombre + "</strong><em>" + a.sub + "</em></div>"; return; }
+      if (it.etapa) { h += '<div class="etapa" style="top:' + it.y + "px;--k:" + k + '"><strong>' + esc(it.etapa.nombre) + "</strong><em>" + esc(it.etapa.sub) + "</em></div>"; return; }
       var d = it.d, ab = abierto(d.n), hecho = !!S.listo[d.n], actual = d.n === proximo;
       var cls = "paso" + (ab ? " abierto" : " cerrado") + (hecho ? " hecho" : "") + (actual ? " actual" : "");
       var tag = ab ? "a" : "div", href = ab ? ' href="dia.html?d=' + d.n + preY() + '"' : "";
-      h += "<" + tag + href + ' class="' + cls + '" data-n="' + d.n + '" style="top:' + it.y + "px;--c:" + window.ACTOS[d.acto - 1].color + ";--k:" + k + '">' +
-        '<span class="nodo">' + ('<img src="assets/' + d.img + '" alt="">' + (ab ? "" : CANDADO)) + '<i class="n">' + d.n + "</i></span>" +
-        '<span class="rotulo"><b>' + esc(d.titulo) + "</b><small>" + (ab ? (hecho ? "Completado" : (actual ? "Te toca hoy" : "Abierta")) : "Se abre el " + fechaTxt(d.n)) + "</small></span>" +
+      h += "<" + tag + href + ' class="' + cls + '" data-n="' + d.n + '" style="top:' + it.y + "px;--k:" + k + '">' +
+        '<span class="nodo">' + (ab && !S.visto[d.n] ? '<span class="abre-regalo"><img class="ar-ilus" src="assets/' + d.img + '" alt=""><img class="ar-caja" src="assets/xm-caja.png" alt=""><img class="ar-tapa" src="assets/xm-tapa.png" alt=""><i class="ar-brillo"></i><i class="ar-brillo b2"></i><i class="ar-brillo b3"></i></span>' : ab ? '<img src="assets/' + d.img + '" alt="">' : '<img class="regalo" src="assets/xm-regalo-s.png" alt="">') + '<i class="n">' + d.n + "</i></span>" +
+        '<span class="rotulo">' + (ab ? '<small class="dia-n">Día ' + d.n + '</small><b>' + esc(d.titulo) + "</b><small>" + (hecho ? "✓ Completado" : (actual ? "Te toca hoy" : "Abierto")) + "</small>" : '<small class="dia-n">Día ' + d.n + '</small><b class="cerrado-t">Se abre el ' + fechaTxt(d.n) + "</b>") + "</span>" +
         "</" + tag + ">";
     });
-    h += '<a class="meta-final" href="resumen.html' + pre() + '" style="top:' + (y + 6) + 'px"><img src="assets/st-poder.png" alt=""><b>Mi Wrapped financiero</b><small>Todo tu camino en una hoja</small></a></div>';
+    h += '<a class="meta-final" href="resumen.html' + pre() + '" style="top:' + (y + 6) + 'px">' + arbolFinal(hechos()) + '<b>Tu Wrapped financiero</b><small>Míralo aquí ✨</small></a></div>';
     cont.innerHTML = h;
     function trazar() {
       var cam = cont.querySelector(".camino"), svg = cont.querySelector(".camino-svg"); if (!cam) return;
       var W = cam.clientWidth, pts = [];
       cont.querySelectorAll(".paso").forEach(function (el, i) {
         var n = +el.getAttribute("data-n"), top = parseFloat(el.style.top);
-        var x = W * (0.5 + 0.27 * Math.sin(i * 1.15 + 0.4));
-        el.style.left = (x - 34) + "px"; el.classList.toggle("a-izq", x > W / 2);
-        var rot = el.querySelector(".rotulo"); if (rot) rot.style.maxWidth = Math.max(110, (x > W / 2 ? x - 34 - 12 : W - x - 34 - 12) - 10) + "px";
-        pts.push({ n: n, x: x, y: top + 34 });
+        var x = W * (i % 2 ? 0.72 : 0.28);
+        el.style.left = (x - 40) + "px"; el.classList.toggle("a-izq", x > W / 2);
+        var rot = el.querySelector(".rotulo"); if (rot) rot.style.maxWidth = Math.max(120, (x > W / 2 ? x - 40 - 14 : W - x - 40 - 14) - 6) + "px";
+        pts.push({ n: n, x: x, y: top + 40, etapa: i > 0 && window.DIAS[i].acto !== window.DIAS[i - 1].acto });
       });
       svg.setAttribute("width", W); svg.setAttribute("height", alto); svg.setAttribute("viewBox", "0 0 " + W + " " + alto);
-      function curva(ps) { if (!ps.length) return ""; var d = "M" + ps[0].x + " " + (ps[0].y - 70); d += " L" + ps[0].x + " " + ps[0].y; for (var i = 1; i < ps.length; i++) { var a = ps[i - 1], b = ps[i], my = (a.y + b.y) / 2; d += " C" + a.x + " " + my + " " + b.x + " " + my + " " + b.x + " " + b.y; } return d; }
-      var ult = pts.length ? pts[pts.length - 1] : null;
-      var base = cont.querySelector("#ruta-base"); base.setAttribute("d", curva(pts) + (ult ? " L" + ult.x + " " + (ult.y + 70) : ""));
+      var lim = function (v) { return Math.max(18, Math.min(W - 18, v)); };
+      // entre día y día la línea hace un rizo (una vuelta) antes de llegar
+      function curva(ps, cola) {
+        if (!ps.length) return ""; var d = "M" + ps[0].x + " " + (ps[0].y - 60) + " L" + ps[0].x + " " + ps[0].y;
+        for (var i = 1; i < ps.length; i++) {
+          var a = ps[i - 1], b = ps[i], dir = b.x > a.x ? 1 : -1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, r = 24, sw = dir > 0 ? 0 : 1;
+          if (b.etapa) { d += " C" + a.x + " " + (a.y + 110) + " " + b.x + " " + (b.y - 110) + " " + b.x + " " + b.y; continue; }
+          d += " C" + a.x + " " + (a.y + 70) + " " + (mx - dir * 70) + " " + (my + r) + " " + mx + " " + (my + r) +
+            " A" + r + " " + r + " 0 0 " + sw + " " + mx + " " + (my - r) + " A" + r + " " + r + " 0 0 " + sw + " " + mx + " " + (my + r) +
+            " C" + (mx + dir * 70) + " " + (my + r) + " " + b.x + " " + (b.y - 70) + " " + b.x + " " + b.y;
+        }
+        if (cola) { var u = ps[ps.length - 1]; d += " C" + u.x + " " + (u.y + 60) + " " + W / 2 + " " + (u.y + 40) + " " + W / 2 + " " + (u.y + 110); }
+        return d;
+      }
+      cont.querySelector("#ruta-base").setAttribute("d", curva(pts, true));
       var hasta = 0; pts.forEach(function (p, i) { if (S.listo[p.n] || p.n === proximo) hasta = i + 1; });
-      var av = cont.querySelector("#ruta-avance"); av.setAttribute("d", curva(pts.slice(0, hasta)));
-      var L = av.getTotalLength ? av.getTotalLength() : 0; av.style.strokeDasharray = L; av.style.strokeDashoffset = L; av.getBoundingClientRect();
+      var dAv = curva(pts.slice(0, hasta), false), av = cont.querySelector("#ruta-avance"), tr = cont.querySelector("#ruta-trazo");
+      av.setAttribute("d", dAv); tr.setAttribute("d", dAv);
+      var L = tr.getTotalLength ? tr.getTotalLength() : 0; tr.style.strokeDasharray = L; tr.style.strokeDashoffset = L; tr.getBoundingClientRect();
       cam.classList.add("lista");
+    }
+    if (nuevos.length) {
+      cont.querySelectorAll(".abre-regalo").forEach(function (g, i) { g.style.setProperty("--t", (0.9 + i * 0.7) + "s"); });
+      var aqui0 = cont.querySelector(".abre-regalo"); if (aqui0 && aqui0.scrollIntoView && nuevos.length === 1) setTimeout(function () { aqui0.scrollIntoView({ behavior: "smooth", block: "center" }); }, 300);
+      nuevos.forEach(function (n, i) { setTimeout(function () { confeti({ n: 90 }); }, 2000 + i * 700); S.visto[n] = true; }); guardar();
     }
     trazar(); var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(trazar, 120); });
     var aqui = cont.querySelector(".paso.actual");
@@ -415,8 +621,9 @@
   function corto(t, n) { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; }
   function datosEmi() {
     var ing = sumaV("d1_ing"), vr = sumaV("d1_ing", function (x) { return x.t === "var" ? toNum(x.v) : 0; }), aho = sumaV("d1_ahorros");
-    var gas = sumaV("d2_gastos"), gv = sumaV("d2_gastos", function (x) { return x.t === "var" ? toNum(x.v) : 0; }), cuo = sumaV("d2_deudas", function (x) { return toNum(x.cuota); });
-    var libre = ing ? ing - gas - cuo : null;
+    var m5 = mes503020(), cuo = sumaV("d2_deudas", function (x) { return toNum(x.cuota); });
+    var gas = m5 ? m5.nec + m5.gus : sumaV("d2_gastos"), gv = m5 ? m5.gus : sumaV("d2_gastos", function (x) { return x.t === "var" ? toNum(x.v) : 0; });
+    var libre = m5 ? m5.libre : ing ? ing - gas - cuo : null;   // en el día 1 las cuotas ya van dentro de «necesidades»
     var metas = filasDe("d1_metas").filter(function (f) { return f.c || f.n || toNum(f.a); }).map(function (f) { return { nombre: f.n || f.c || "tu meta", costo: toNum(f.a), para: f.b || "", mh: mesesHasta(f.b) }; });
     var total = metas.reduce(function (t, m) { return t + m.costo; }, 0), falta = Math.max(0, total - aho), mhMax = metas.reduce(function (t, m) { return Math.max(t, m.mh || 0); }, 0);
     var completas = metas.length && metas.every(function (m) { return m.costo && m.para; });
@@ -431,6 +638,8 @@
       le_queda_libre_al_mes: d.libre, ahorro_cubre_meses_de_gasto: d.colchon, le_faltan_para_3_meses_de_colchon: d.faltaColchon || null, necesita_apartar_al_mes_para_todas_sus_metas: d.necesita,
       sus_metas: d.metas.slice(0, 3).map(function (m) { return { meta: m.nombre, cuesta: m.costo || null, para_cuando: fechaLarga(m.para) || null, meses_hasta_esa_fecha: m.mh, necesitaria_apartar_al_mes_si_fuera_la_unica: m.costo && m.mh ? Math.ceil(Math.max(0, m.costo - d.aho) / m.mh) : null }; })
     };
+    var m5 = mes503020(); if (m5) { h.necesidades_pct = Math.round(m5.pn); h.gustos_pct = Math.round(m5.pg); h.ahorro_inversion_pct = Math.round(m5.pa); h.ideal_50_30_20 = "50/30/20"; }
+    if (n === 2) { var ds = deudasSim(), x = toNum(getV("d2_extra")); h.tuvo_deudas = getV("d2_tuvo") || null; if (ds.length && x) { var a = simular(ds, 0), b = simular(ds, x); if (a.meses < 600) { h.aporte_extra_simulado = x; h.meses_sin_aporte = a.meses; h.meses_con_aporte = b.meses; h.intereses_que_se_ahorra = a.int - b.int; } } }
     if (n === 2) h.lo_que_le_sorprendio = String(getV("d2_sorpresa") || "").trim().slice(0, 200) || null;
     if (n === 3) {
       var inv = sumaV("d3_activos"), aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte")), por = {};
@@ -467,7 +676,9 @@
     var d = datosEmi(), m = d.metas[0], varios = d.metas.length > 1, nec = d.necesita, t, q;
     var cual = varios ? "tus " + d.metas.length + " metas" : (m ? "«" + m.nombre + "»" : "");
     if (n === 1) {
-      if (!d.metas.length) { t = "Hoy pusiste tus números, pero falta lo más importante: hacia dónde va esa plata. Sin una meta con costo y fecha es difícil saber si alcanza."; q = "¿Qué es lo primero que quisieras lograr con tu plata el próximo año?"; }
+      var m5b = mes503020();
+      if (m5b && m5b.pa < 20) { t = "En un mes normal apartas el " + Math.round(m5b.pa) + " % para ahorro e inversión; lo sano es 20 %." + (m5b.pg > 30 ? " Los gustos se llevan el " + Math.round(m5b.pg) + " %: ahí está el margen." : m5b.pn > 50 ? " Las necesidades se llevan el " + Math.round(m5b.pn) + " %, más de la mitad." : ""); q = d.metas.length ? "¿Qué moverías para que tu meta reciba su parte cada mes?" : "¿Qué quisieras lograr con ese 20 %?"; }
+      else if (!d.metas.length) { t = "Hoy pusiste tus números, pero falta lo más importante: hacia dónde va esa plata. Sin una meta con costo y fecha es difícil saber si alcanza."; q = "¿Qué es lo primero que quisieras lograr con tu plata el próximo año?"; }
       else if (!d.completas) { t = "Tu meta " + cual + " ya tiene nombre, pero le falta " + (d.metas.some(function (x) { return !x.costo; }) ? "el costo" : "la fecha") + ": con eso te puedo decir cuánto necesitas apartar cada mes."; q = "¿Para cuándo la quieres y cuánto crees que cuesta?"; }
       else {
         t = (varios ? "Tus " + d.metas.length + " metas juntas piden apartar cerca de " : "Para llegar a " + cual + " en " + fechaLarga(m.para) + " necesitas apartar cerca de ") + cop(nec) + " al mes" + (d.ing ? ", el " + Math.round(nec / d.ing * 100) + " % de lo que te entra" : "") + (varios ? " si quieres llegar a todas a tiempo" : "") + ".";
@@ -501,8 +712,7 @@
       t = carta ? "Una frase de tu carta se me quedó: «" + fr + "». Es una promesa que puedes releer en diciembre de 2027." + (cual ? " Y se conecta con " + cual + "." : "") : "Todavía no escribiste tu carta: es la forma más bonita de ponerle fecha a tus metas.";
       q = "¿Cuál es la primera cosa de esa carta que harías en enero?";
     } else {
-      var para = String(getV("d5_para") || "").trim();
-      t = "En cinco días pusiste tus ingresos, tus deudas, tu plata y tus sueños en un solo lugar." + (nec && d.libre ? " Lo que te llevas: tus metas piden cerca de " + cop(nec) + " al mes y hoy te quedan libres " + cop(d.libre) + "." : "") + (para ? " Gracias por escribirle a " + para + "." : "");
+      t = "Este es tu recap: lo que dijeron tus números en estos cinco días.";
       q = "¿Cuál será tu primer paso en enero?";
     }
     var ex = extrasDia(n, d);
@@ -531,61 +741,99 @@
     return { b: b, p: p };
   }
   // GRÁFICA DEL DÍA (animada, con los colores de Feminario): solo con SUS cifras; si no hay datos suficientes no se muestra
+  function barras(xs, f) {
+    var max = Math.max.apply(null, xs.map(function (x) { return x[1]; }).concat([1]));
+    return xs.map(function (x, i) { return '<div class="g-fila"><span>' + esc(x[0]) + '</span><div class="g-pista"><i style="--w:' + Math.max(3, Math.round(x[1] / max * 100)) + '%;--d:' + (i * 0.15) + 's;background:' + x[2] + '"></i></div><b>' + (f ? f(x[1]) : cop(x[1])) + "</b></div>"; }).join("");
+  }
+  // ANÁLISIS COMPLETO (Sofi, 30 nov 2026): el recap de los cinco días con SUS números. Lo usan el reporte de Emi del día 5 y el Wrapped.
+  // Cada parte: un dato grande, una gráfica y UNA conclusión corta.
+  function analisis() {
+    var d = datosEmi(), m5 = mes503020(), A = [], T = CFG.TASAS || { ahorros: 0.01, cdt: 0.09, portafolio: 0.11 };
+    if (m5) A.push({ ico: "nav-arbolito.png", tit: "Tu mes", dato: Math.round(m5.pa) + " %", sub: "va a ahorro e inversión (lo sano: 20 %)", graf: grafica503020(),
+      frase: m5.pa >= 20 ? "Tu ahorro ya está en lo sano: cuídalo." : m5.pg > 30 ? "El margen está en tus gustos: se llevan el " + Math.round(m5.pg) + " %." : m5.pn > 50 ? "Las necesidades se llevan más de la mitad de tu mes." : "Sube tu ahorro poco a poco hasta el 20 %." });
+    var ds = deudasSim();
+    if (ds.length) {
+      var a = simular(ds, 0), x = toNum(getV("d2_extra")), b = x ? simular(ds, x) : null, tot = ds.reduce(function (t, z) { return t + z.saldo; }, 0), mm = function (v) { return meses(v); };
+      var gd = a.meses < 600 ? '<div class="g-dia"><div class="g-tit">Cuánto te falta para quedar libre</div>' + barras([["Con tus cuotas", a.meses, "#C2CBFF"]].concat(b && b.meses < a.meses ? [["Con " + cop(x) + " extra", b.meses, "#9BC53D"]] : []), mm) + "</div>" : "";
+      A.push({ ico: "nav-dinero-poder.png", tit: "Tus deudas", dato: cop(tot), sub: a.meses < 600 ? "quedas libre en " + meses(a.meses) : "los intereses se comen la cuota", graf: gd,
+        frase: b && a.meses > b.meses ? "Con " + cop(x) + " extra al mes terminas " + (a.meses - b.meses) + " meses antes y te ahorras " + cop(a.int - b.int) + "." : a.meses >= 600 ? "Primero sube la cuota de la deuda con la tasa más alta." : "Sigue con tus cuotas y no sumes deudas nuevas." });
+    } else if (getV("d2_tuvo") === "nunca") A.push({ ico: "nav-dinero-poder.png", tit: "Tus deudas", dato: "$ 0", sub: "sin deudas", graf: "", frase: "Lo que no se va en cuotas puede crecer." });
+    var ap = toNum(getV("d3_sim_ap")) || sumaV("d3_aportes") || toNum(getV("d3_aporte")) || (m5 ? m5.aho : 0), ini = sumaV("d3_activos");
+    if (ap) {
+      var p20 = crece(ini, ap, T.portafolio, 20), c20 = crece(ini, ap, T.cdt, 20), s20 = crece(ini, ap, T.ahorros, 20);
+      A.push({ ico: "nav-autonomia.png", tit: "Tu plata creciendo", dato: cop(p20), sub: "en 20 años, invirtiendo " + cop(ap) + " al mes", graf: '<div class="g-dia"><div class="g-tit">En 20 años (supuestos educativos)</div>' + barras([["Cuenta de ahorros", s20, "#C2CBFF"], ["CDT", c20, "#CEA2DD"], ["Portafolio diversificado", p20, "#7E84AE"]]) + "</div>",
+        frase: "Invertida, tu plata llega a " + cop(p20 - s20) + " más que en la cuenta de ahorros." });
+    }
+    if (d.metas.length) {
+      var conCosto = d.metas.filter(function (m) { return m.costo; });
+      A.push({ ico: "nv-arbol.png", tit: "Tus metas", dato: d.necesita ? cop(d.necesita) : String(d.metas.length), sub: d.necesita ? "al mes para llegar a tiempo" : (d.metas.length === 1 ? "meta con nombre" : "metas con nombre"),
+        graf: conCosto.length ? '<div class="g-dia"><div class="g-tit">Lo que cuesta cada una</div>' + barras(conCosto.slice(0, 4).map(function (m, i) { return [m.nombre, m.costo, ["#CEA2DD", "#C2CBFF", "#7E84AE", "#DFF3AF"][i]]; })) + "</div>" : "",
+        frase: d.necesita && d.libre !== null ? (d.libre >= d.necesita ? "Te alcanza: te quedan " + cop(d.libre) + " libres al mes." : "Te faltan " + cop(d.necesita - Math.max(0, d.libre)) + " al mes: mueve un gasto o una fecha.") : "Ponle costo y fecha a cada meta." });
+    }
+    if (d.colchon !== null) A.push({ ico: "nav-arbolito.png", tit: "Tu colchón", dato: String(d.colchon).replace(".", ",") + " meses", sub: "de gasto cubre lo que tienes ahorrado", graf: "", frase: d.colchon >= 3 ? "Tu colchón ya cubre 3 meses: bien." : "Completa 3 meses de gasto: te faltan " + cop(d.faltaColchon) + "." });
+    return A;
+  }
+  function recap() {
+    var A = analisis(), para = String(getV("d5_para") || "").trim();
+    if (!A.length) return "";
+    return '<div class="recap">' + A.map(function (x, i) {
+      return '<div class="rc" style="--dl:' + (i * 0.12) + 's"><div class="rc-top"><img src="assets/' + x.ico + '" alt=""><div><small>' + esc(x.tit) + '</small><b>' + esc(x.dato) + "</b><span>" + esc(x.sub) + "</span></div></div>" + (x.graf || "") + '<p class="rc-frase">' + esc(x.frase) + "</p></div>";
+    }).join("") + (para ? '<div class="rc rc-carta">💌 Y le regalaste una carta a <b>' + esc(para) + "</b>.</div>" : "") + "</div>";
+  }
   function graficaDia(n) {
     var d = datosEmi(), filas = [], tit = "";
-    function barras(xs) {
-      var max = Math.max.apply(null, xs.map(function (x) { return x[1]; }).concat([1]));
-      return xs.map(function (x, i) { return '<div class="g-fila"><span>' + esc(x[0]) + '</span><div class="g-pista"><i style="--w:' + Math.max(3, Math.round(x[1] / max * 100)) + '%;--d:' + (i * 0.15) + 's;background:' + x[2] + '"></i></div><b>' + cop(x[1]) + "</b></div>"; }).join("");
-    }
-    if ((n === 1 || n === 5) && d.ing && d.necesita) { tit = "Tu mes frente a tus metas"; filas = [["Te entra", d.ing, "#7E84AE"], ["Tus metas piden", d.necesita, "#CEA2DD"]]; if (d.libre !== null && d.libre > 0) filas.push(["Te queda libre", d.libre, "#DFF3AF"]); }
+    if (n === 2 && mes503020()) { var m5 = mes503020(); tit = "A dónde se va lo que te entra"; filas = [["Te entra", m5.ing, "#7E84AE"], ["Necesidades (con cuotas)", m5.nec, "#C2CBFF"], ["Gustos", m5.gus, "#CEA2DD"]]; if (m5.aho) filas.push(["Ahorro e inversión", m5.aho, "#9BC53D"]); if (m5.libre > 0) filas.push(["Libre", m5.libre, "#DFF3AF"]); }
     else if (n === 2 && d.ing && (d.gas || d.cuo)) { tit = "A dónde se va lo que te entra"; filas = [["Te entra", d.ing, "#7E84AE"], ["Gastos", d.gas, "#C2CBFF"]]; if (d.cuo) filas.push(["Cuotas", d.cuo, "#CEA2DD"]); if (d.libre !== null && d.libre > 0) filas.push(["Libre", d.libre, "#DFF3AF"]); }
     else if (n === 3) {
       var ap = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
       if (ap) { tit = "Si apartas " + cop(ap) + " al mes (supuesto educativo del 8 % anual)"; [1, 3, 5, 10].forEach(function (a, i) { var m = a * 12, r = 0.08 / 12; filas.push([a + (a === 1 ? " año" : " años"), Math.round(ap * ((Math.pow(1 + r, m) - 1) / r)), ["#C2CBFF", "#7E84AE", "#CEA2DD", "#DFF3AF"][i]]); }); }
     }
     if (!filas.length) return "";
-    return '<div class="g-dia"><img class="g-forma" src="assets/forma-estrella.png" alt=""><div class="g-tit">' + esc(tit) + "</div>" + barras(filas) + "</div>";
+    return '<div class="g-dia"><div class="g-tit">' + esc(tit) + "</div>" + barras(filas) + "</div>";
+  }
+  // EMI (30 nov 2026, Sofi): no se ve como chat; es una tarjeta del duende con lo que vio, una gráfica y su paso. Sin nota mental.
+  function grafica503020() {
+    var m = mes503020(); if (!m) return "";
+    var fila = function (et, real, ideal, color) { return '<div class="r5-fila"><div class="r5-top"><b>' + et + "</b><span>" + Math.round(real) + " % <small>(ideal " + ideal + " %)</small></span></div>" + '<div class="r5-pista"><i style="--w:' + Math.min(100, real) + "%;background:" + color + '"></i><em style="left:' + ideal + '%"></em></div></div>'; };
+    return '<div class="r5"><div class="res-label">Tu mes frente al 50/30/20</div>' + fila("Necesidades", m.pn, 50, "#7E84AE") + fila("Gustos", m.pg, 30, "#CEA2DD") + fila("Ahorro e inversión", m.pa, 20, "#9BC53D") +
+      (m.libre > 0 ? '<div class="r5-libre">Te quedan <b>' + cop(m.libre) + "</b> al mes sin destino.</div>" : m.libre < 0 ? '<div class="r5-libre alerta">Gastas ' + cop(-m.libre) + " más de lo que te entra.</div>" : "") + "</div>";
   }
   function mostrarEmi(n, zona) {
-    S.emi = S.emi || {}; var previa = S.emi[n] || {}, ins = insightDia(n);
-    S.emi[n] = { t: ins.t, q: ins.q, b: ins.b, p: ins.p, r: previa.r || "" }; guardar();
-    var rapido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var av = '<img class="emi-av" src="assets/favicon.png" alt="">';
-    zona.innerHTML = '<div class="emi-chat"><div class="emi-fila">' + av + '<div class="emi-col"><small>Emi</small><div class="burbuja" data-b1></div></div></div></div>';
-    var chat = zona.querySelector(".emi-chat"), b1 = zona.querySelector("[data-b1]");
-    function puntos(el) { el.className = "burbuja escribiendo"; el.innerHTML = "<i></i><i></i><i></i>"; }
-    function texto(el) {
+    S.emi = S.emi || {}; var ins = insightDia(n);
+    var rPrev = S.emi[n] && S.emi[n].r; S.emi[n] = { t: ins.t, q: ins.q, b: ins.b, p: ins.p, r: rPrev || "" }; guardar();
+    zona.innerHTML = '<div class="emi-carta cargando">' + emiAvatar("grande flota") + '<div class="emi-carta-tit">Tu duende Emi revisó tu día</div><div class="emi-cuerpo" data-b1><div class="emi-brillo"><i></i><i></i><i></i></div></div></div>';
+    var caja = zona.querySelector(".emi-carta"), b1 = zona.querySelector("[data-b1]");
+    function texto() {
       var e = S.emi[n];
-      el.className = "burbuja emi-rica";
-      el.innerHTML = (e.b ? '<div class="emi-bien">💜 ' + esc(e.b) + "</div>" : "") + '<div class="emi-hallazgo">' + esc(e.t) + "</div>" + graficaDia(n) +
-        (e.p ? '<div class="emi-paso"><img src="assets/forma-destello.png" alt=""><div><small>Tu paso para esta semana</small>' + esc(e.p) + "</div></div>" : "") + '<div class="emi-q">' + esc(e.q) + "</div>";
+      caja.classList.remove("cargando");
+      // JERARQUÍA (Sofi, 30 nov 2026): 1) lo que vio (titular grande), 2) la gráfica, 3) lo que hizo bien, 4) su paso, 5) la pregunta con su nota
+      b1.innerHTML =
+        '<div class="emi-sec s-vio"><div class="emi-et"><span>1</span>Lo que vi en tus números</div><p class="emi-titular">' + esc(e.t) + "</p>" + (n === 1 ? grafica503020() : "") + (n === 5 ? recap() : graficaDia(n)) + "</div>" +
+        (e.b ? '<div class="emi-sec s-bien"><div class="emi-et"><span>2</span>Lo que hiciste bien</div><p>' + esc(e.b) + "</p></div>" : "") +
+        (e.p ? '<div class="emi-sec s-paso"><div class="emi-et"><span>' + (e.b ? 3 : 2) + "</span>" + (n === 5 ? "Tu primer paso en enero" : "Tu paso para esta semana") + '</div><div class="paso-fila"><img src="assets/nv-arbol.png" alt=""><p>' + esc(e.p) + "</p></div></div>" : "") +
+        '<div class="emi-sec s-preg"><div class="emi-et"><span>' + (1 + (e.b ? 1 : 0) + (e.p ? 1 : 0) + 1) + '</span>Una pregunta para ti</div><p class="emi-pregunta">' + esc(e.q) + "</p>" +
+        '<label class="emi-nota"><span>📝 Mi nota mental</span><textarea rows="3" placeholder="Respóndele a Emi aquí, con tus palabras…">' + esc(e.r || "") + "</textarea><small data-nota-ok></small></label></div>";
+      var ta = b1.querySelector(".emi-nota textarea"), ok = b1.querySelector("[data-nota-ok]"), tN;
+      ta.oninput = function () { S.emi[n].r = ta.value; clearTimeout(tN); tN = setTimeout(function () { guardar(); ok.textContent = "Guardada ✓"; }, 500); };
     }
-    function cierre() {
-      var box = document.createElement("div"); box.className = "emi-resp";
-      box.innerHTML = '<label for="emi-r">Nota mental <span class="suave">(opcional)</span></label><textarea id="emi-r" placeholder="Una idea, una decisión o lo que quieras recordar de esto.">' + esc(S.emi[n].r) + '</textarea><button class="btn secundario chico" type="button" id="emi-g">Guardar nota mental</button>';
-      chat.appendChild(box);
-      box.querySelector("#emi-g").onclick = function () { S.emi[n].r = box.querySelector("#emi-r").value.trim().slice(0, 1000); guardar(); sincronizar(true); this.textContent = "Anotada ✓"; };
-    }
-    if (rapido) { texto(b1); cierre(); return; }
-    puntos(b1);
+    var rapido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (rapido) { texto(); return; }
     var espera = new Promise(function (ok) { setTimeout(ok, 1400); });
     var kIA = clavePre(n), listaIA = !!cacheIA[kIA];
-    var pIA = CFG.API ? (cacheIA[kIA] || (cacheIA[kIA] = iaDia(n))) : Promise.resolve(null);
-    if (listaIA) espera = new Promise(function (ok) { setTimeout(ok, 600); });   // ya venía adelantado: casi sin esperar
+    var pIA = CFG.API && n !== 5 ? (cacheIA[kIA] || (cacheIA[kIA] = iaDia(n))) : Promise.resolve(null);
+    if (listaIA) espera = new Promise(function (ok) { setTimeout(ok, 600); });
     Promise.all([pIA, espera]).then(function (r) {
       if (r[0]) { S.emi[n].t = r[0].t; S.emi[n].q = r[0].q; if (r[0].b) S.emi[n].b = r[0].b; if (r[0].p) S.emi[n].p = r[0].p; S.emi[n].ia = true; guardar(); sincronizar(true); }
-      texto(b1); setTimeout(cierre, 500);
+      texto();
     });
   }
   // NUBES (Sofi, 30 nov 2026): solo SUS metas y SUS pasos (lo que ella escribió), nada más.
   function nubes() {
     var out = "", giro = [-2, 1.5, -1, 2, -1.5, 1, -2.5, 1.8];
     var d = datosEmi(), k = 0;
-    d.metas.forEach(function (m) { out += '<div class="nube-nota" style="--r:' + giro[k++ % 8] + 'deg"><small>Mi meta</small><p>' + esc(m.nombre) + (m.costo || m.para ? '<br><span class="nube-sub">' + [m.costo ? cop(m.costo) : "", m.para ? "para " + fechaLarga(m.para) : ""].filter(Boolean).join(" · ") + "</span>" : "") + "</p></div>"; });
+    d.metas.forEach(function (m) { out += '<div class="nube-nota" style="--dl:' + (k * 0.18) + 's;--r:' + giro[k++ % 8] + 'deg"><small>Mi meta</small><p>' + esc(m.nombre) + (m.costo || m.para ? '<br><span class="nube-sub">' + [m.costo ? cop(m.costo) : "", m.para ? "para " + fechaLarga(m.para) : ""].filter(Boolean).join(" · ") + "</span>" : "") + "</p></div>"; });
     var aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
-    if (aporte) out += '<div class="nube-nota" style="--r:' + giro[k++ % 8] + 'deg"><small>Mi paso</small><p>Apartar ' + esc(cop(aporte)) + " al mes</p></div>";
-    var e5 = S.emi && S.emi[5];
-    if (e5 && e5.r) out += '<div class="nube-nota" style="--r:' + giro[k++ % 8] + 'deg"><small>Mi primer paso en enero</small><p>' + esc(e5.r) + "</p></div>";
+    if (aporte) out += '<div class="nube-nota" style="--dl:' + (k * 0.18) + 's;--r:' + giro[k++ % 8] + 'deg"><small>Mi paso</small><p>Apartar ' + esc(cop(aporte)) + " al mes</p></div>";
     return out ? '<div class="card nubes-card"><div class="res-label">Mis metas y mis pasos</div><div class="nubes">' + out + "</div></div>" : "";
   }
   function analisisEmi() {
@@ -597,16 +845,18 @@
     var raiz = document.getElementById("app");
     pedirIdentidad(raiz, function () {
       var cuerpo = window.DIAS.map(seccionDia).join("");
-      var ing = sumaV("d1_ing"), deu = sumaV("d2_deudas") + sumaV("d2_bienes", function (x) { return x.est === "pagando" ? toNum(x.debo) : 0; }), cuo = sumaV("d2_deudas", function (x) { return toNum(x.cuota); }), gas = sumaV("d2_gastos"), aho = sumaV("d1_ahorros"), inv = sumaV("d3_activos");
-      var resumen =
-        '<div class="card plan"><div class="res-label">Mi Wrapped financiero 2026</div><h2>' + esc(S.nombre) + "</h2><div class=\"tot\">" +
-        (ing ? '<div><small>Ingresos al mes</small><b>' + cop(ing) + "</b></div>" : "") + (aho ? '<div><small>Ahorrado</small><b>' + cop(aho) + "</b></div>" : "") + (inv ? '<div><small>Invertido</small><b>' + cop(inv) + "</b></div>" : "") +
-        (deu ? '<div><small>Debo</small><b>' + cop(deu) + "</b></div>" : "") + (cuo ? '<div><small>Cuotas al mes</small><b>' + cop(cuo) + "</b></div>" : "") + (gas ? '<div><small>Gastos al mes</small><b>' + cop(gas) + "</b></div>" : "") + "</div></div>";
+      var A = analisis(), e5 = S.emi && S.emi[5], notas = "";
+      for (var nn = 1; nn <= 5; nn++) { var en = S.emi && S.emi[nn]; if (en && en.r && en.r.trim()) notas += '<div class="r-item"><div class="r-q">Día ' + nn + " · " + esc(en.q) + '</div><div class="r-a">' + esc(en.r) + "</div></div>"; }
+      if (notas) notas = '<div class="card"><div class="res-label">Mis notas mentales</div>' + notas + "</div>";
+      var tiles = A.length ? '<div class="wr-tiles">' + A.map(function (x, i) { return '<div class="wr-tile" style="--dl:' + (i * 0.1) + 's"><small>' + esc(x.tit) + "</small><b>" + esc(x.dato) + "</b><span>" + esc(x.sub) + "</span></div>"; }).join("") + "</div>" : "";
+      var grafs = A.filter(function (x) { return x.graf; }).map(function (x) { return '<div class="wr-graf">' + x.graf + "</div>"; }).join("");
+      var emiRes = A.length ? '<div class="card wr-emi">' + emiAvatar("grande") + '<div class="emi-carta-tit">Emi lo resume</div><ul>' + A.map(function (x) { return "<li>" + esc(x.frase) + "</li>"; }).join("") + "</ul>" + (e5 && e5.p ? '<div class="emi-paso"><img src="assets/nv-arbol.png" alt=""><div><small>Tu primer paso</small>' + esc(e5.p) + "</div></div>" : "") + "</div>" : "";
+      var resumen = '<div class="wr-hero">' + tiles + "</div>" + grafs;
       raiz.innerHTML =
         bandaDemo() + '<div class="dia-top"><a href="index.html' + pre() + '" class="volver">← Camino</a><img class="dia-logo" src="assets/logo-feminario.png" alt="Feminario"><span class="prog">' + hechos() + "/" + total() + "</span></div>" +
-        '<div class="dia-head"><img class="dia-img" src="assets/st-poder.png" alt=""><h1>Mi Wrapped financiero</h1></div>' +
+        '<div class="dia-head"><img class="dia-img" src="assets/nav-dinero-poder.png" alt=""><h1>Mi Wrapped financiero</h1></div>' +
         '<div id="pdf-doc" class="pdf-doc"><div class="pdf-portada"><img src="assets/logo-feminario.png" alt="Feminario"><div class="res-label">Adviento Feminario 2026</div><h1>' + esc(S.nombre) + "</h1></div>" +
-        resumen + nubes() + analisisEmi() + (cuerpo || '<p class="suave centro">Completa tu primer día y aquí aparece tu resumen.</p>') + '<p class="pdf-pie">Feminario · @feminario.co · Contenido educativo, no asesoría financiera personalizada.</p></div>' +
+        (A.length ? resumen + nubes() + emiRes : '<p class="suave centro">Completa tu primer día y aquí aparece tu resumen.</p>') + (cuerpo || notas ? '<details class="wr-todo"><summary>Ver todo lo que escribiste</summary>' + notas + cuerpo + "</details>" : "") + '<p class="pdf-pie">Feminario · @feminario.co · Contenido educativo, no asesoría financiera personalizada.</p></div>' +
         '<div class="acciones"><button class="btn" id="pdf-go" type="button">Descargar mi PDF</button><a class="btn secundario" target="_blank" rel="noopener" href="' + esc(CFG.CLUB_URL) + '">Conocer el Club 365</a></div>' +
         '<p class="mini"><a href="#" id="copia">Guardar copia de mis datos</a> · <a href="#" id="borrar">Borrar mis datos</a></p><div class="aviso" id="pdf-av"></div>';
       var av = raiz.querySelector("#pdf-av");
