@@ -469,6 +469,36 @@
     var ls = LUCES_ARBOL.filter(function (l, i) { return k >= 5 || (!l[3] && i <= Math.round((LUCES_ARBOL.length - 1) * k / 5)); });
     return '<div class="arbol-final' + (k >= 5 ? " completo" : "") + '" aria-hidden="true"><img src="assets/xm-arbol.png" alt="">' + ls.map(function (l, i) { return '<i class="luz' + (l[3] ? " estrella" : "") + '" style="left:' + l[0] + "%;top:" + l[1] + "%;--c:" + l[2] + ";--d:" + (0.6 + i * 0.18).toFixed(2) + 's"></i>'; }).join("") + "</div>";
   }
+  // LUCES DE NAVIDAD DE FONDO, SOLO EN CELULAR (Sofi, 30 nov 2026): guirnaldas con los colores de las luces del árbol, titilando detrás del contenido
+  function lucesCel() {
+    var f = document.querySelector(".fondo"); if (!f) return;
+    var viejo = f.querySelector(".luces-cel"); if (viejo) viejo.remove();
+    if (window.innerWidth >= 1100) return;
+    var W = window.innerWidth, H = window.innerHeight, ns = "http://www.w3.org/2000/svg";
+    var cols = ["#FFD66B", "#F7A8C8", "#B8A6F0", "#F59356", "#9BD36A", "#7FB5FF"];
+    var svg = document.createElementNS(ns, "svg"); svg.setAttribute("class", "luces-cel"); svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("aria-hidden", "true");
+    // tres guirnaldas: arriba de lado a lado, y dos en diagonal suave más abajo
+    // guirnaldas cortas que salen de los bordes (no cruzan los títulos)
+    var c = W * 0.30, cuerdas = [[-10, 4, c, -8, 30], [W + 10, 4, W - c, -8, 30]];
+    // en los costados siempre en pareja: si hay una a la izquierda, hay otra igual a la derecha
+    [0.42, 0.78].forEach(function (fy) { cuerdas.push([-10, H * fy, W * 0.16, H * (fy + 0.03), 22]); cuerdas.push([W + 10, H * fy, W * 0.84, H * (fy + 0.03), 22]); });
+    cuerdas.forEach(function (c, j) {
+      var mx = (c[0] + c[2]) / 2, my = (c[1] + c[3]) / 2 + c[4];
+      var p = document.createElementNS(ns, "path"); p.setAttribute("d", "M" + c[0] + " " + c[1] + " Q" + mx + " " + (my + c[4]) + " " + c[2] + " " + c[3]);
+      p.setAttribute("class", "cable"); svg.appendChild(p);
+      var L = p.getTotalLength ? p.getTotalLength() : 0, nB = Math.max(4, Math.round(L / 30));
+      for (var k = 1; k < nB; k++) {
+        var pt = p.getPointAtLength(L * k / nB), col = cols[(k + j * 2) % cols.length], g = document.createElementNS(ns, "g");
+        g.setAttribute("class", "foco"); g.setAttribute("transform", "translate(" + pt.x.toFixed(1) + " " + pt.y.toFixed(1) + ") rotate(" + ((k % 2 ? 1 : -1) * 14) + ")");
+        g.style.animationDelay = ((k * 0.43 + j * 0.7) % 2.6).toFixed(2) + "s"; g.style.color = col;
+        g.innerHTML = '<rect x="-3" y="-2" width="6" height="5" rx="1.2" fill="#4C4F68"/><ellipse cx="0" cy="9" rx="5.5" ry="8" fill="' + col + '"/><ellipse cx="-1.8" cy="6" rx="1.6" ry="2.6" fill="#fff" opacity=".7"/>';
+        svg.appendChild(g);
+      }
+    });
+    f.appendChild(svg);
+  }
+  (function () { var go = function () { try { lucesCel(); } catch (e) {} }; if (document.readyState !== "loading") setTimeout(go, 0); else document.addEventListener("DOMContentLoaded", go); var t, w0 = window.innerWidth; window.addEventListener("resize", function () { if (Math.abs(window.innerWidth - w0) < 40) return; w0 = window.innerWidth; clearTimeout(t); t = setTimeout(go, 250); }); })();
+
   /* ───────── página de un día ───────── */
   function pagDia() {
     var n = parseInt((location.search.match(/[?&]d=(\d+)/) || [])[1], 10), D = window.DIAS, d = D && D[n - 1];

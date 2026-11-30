@@ -560,3 +560,10 @@ h1,h2,h3,.bloque h3,.card h2,.dia-head h1{ text-align:center; }
 .wa-fin{ margin:16px 0; } .wa-fin .wa-txt{ font-size:15px; } .wa-fin b{ font-size:17px; }
 .puerta-cerrada img{ width:130px; height:auto; animation:menea 3.2s ease-in-out infinite; } .puerta-cerrada .candado{ display:none; }
 .wa-fin{ display:grid; gap:8px; } .wa-fin .btn{ text-align:center; text-decoration:none; }
+/* luces de Navidad de fondo, solo en celular */
+.fondo .luces-cel{ position:absolute; left:0; top:0; display:none; }
+@media(max-width:1099px){ .fondo .luces-cel{ display:block; } }
+.luces-cel .cable{ fill:none; stroke:#4C4F68; stroke-width:1.5; opacity:.45; }
+.luces-cel .foco{ filter:drop-shadow(0 0 6px currentColor); animation:foco-cel 2.6s ease-in-out infinite; }
+@keyframes foco-cel{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
+@media (prefers-reduced-motion: reduce){ .luces-cel .foco{ animation:none; } }
