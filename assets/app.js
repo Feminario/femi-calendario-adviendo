@@ -651,7 +651,7 @@
       var ks = Object.keys(por).sort(function (a, b) { return por[b] - por[a]; });
       h.camino = getV("d3_camino") === "si" ? "ya invierte" : getV("d3_camino") === "no" ? "nunca ha invertido" : null; h.invertido = inv || null; h.inversion_principal = ks[0] || null; h.concentracion_pct = inv && ks[0] ? Math.round(por[ks[0]] / inv * 100) : null;
       h.aporte_mensual = aporte || null; h.aporte_pct_del_ingreso = d.ing && aporte ? Math.round(aporte / d.ing * 100) : null;
-      h.si_aporta_10_anios_al_8_pct_anual = aporte ? Math.round(aporte * ((Math.pow(1 + 0.08 / 12, 120) - 1) / (0.08 / 12))) : null;
+      h.si_invierte_10_anios_en_portafolio = aporte ? Math.round(crece(0, aporte, (CFG.TASAS || {}).portafolio || 0.11, 10)) : null; h.tasa_portafolio_supuesta_pct = Math.round(((CFG.TASAS || {}).portafolio || 0.11) * 100);
     }
     if (n === 4) h.carta_a_su_yo_de_2027 = String(getV("d4_carta") || "").trim().slice(0, 500) || null;
     if (n === 5) h.escribio_carta_de_gratitud = !!String(getV("d5_carta") || "").trim();
@@ -693,8 +693,8 @@
       var sorp = String(getV("d2_sorpresa") || "").trim(), pctCuo = d.ing ? Math.round(d.cuo / d.ing * 100) : 0;
       if (d.libre !== null && d.libre <= 0) { t = "Tus gastos y cuotas ya se llevan todo lo que te entra: hoy no queda plata libre para tus metas."; q = "¿Qué gasto sientes que podrías mover sin sufrir?"; }
       else if (d.libre !== null && nec) {
-        if (d.libre >= nec) { t = "Después de gastos y cuotas te quedan libres cerca de " + cop(d.libre) + " al mes y " + cual + " piden " + cop(nec) + ": sí alcanza, si esa plata de verdad llega a su destino."; q = "¿A dónde se va hoy esa plata que te queda libre?"; }
-        else { t = cual.charAt(0).toUpperCase() + cual.slice(1) + " piden " + cop(nec) + " al mes y, después de gastos y cuotas, te quedan libres " + cop(d.libre) + ": hay una brecha de " + cop(nec - d.libre) + "."; q = "¿Qué gasto moverías, o qué meta cambiarías de fecha, para cerrar esa brecha?"; }
+        if (d.libre >= nec) { t = "Después de gastos y cuotas te quedan libres cerca de " + cop(d.libre) + " al mes y " + cual + (varios ? " piden " : " pide ") + cop(nec) + ": sí alcanza, si esa plata de verdad llega a su destino."; q = "¿A dónde se va hoy esa plata que te queda libre?"; }
+        else { t = cual.charAt(0).toUpperCase() + cual.slice(1) + (varios ? " piden " : " pide ") + cop(nec) + " al mes y, después de gastos y cuotas, te quedan libres " + cop(d.libre) + ": hay una brecha de " + cop(nec - d.libre) + "."; q = "¿Qué gasto moverías, o qué meta cambiarías de fecha, para cerrar esa brecha?"; }
       } else if (d.libre !== null) { t = "Después de gastos y cuotas te quedan libres cerca de " + cop(d.libre) + " al mes, pero como aún no hay metas con costo y fecha no puedo decirte si eso alcanza para lo que quieres."; q = "¿Qué te gustaría lograr con esa plata?"; }
       else { t = "Ya está todo junto en un solo lugar: eso es lo que casi nadie hace."; q = "¿Qué número te incomodó más al verlo?"; }
       if (d.colchon !== null && d.colchon < 3 && d.libre !== null && d.libre > 0) t += " Tu ahorro cubre " + String(d.colchon).replace(".", ",") + " meses de gasto; lo sano son 3.";
@@ -703,7 +703,7 @@
     } else if (n === 3) {
       var camino = getV("d3_camino"), inv = sumaV("d3_activos"), aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
       if (camino === "no") {
-        if (aporte) { var fv = Math.round(aporte * ((Math.pow(1 + 0.08 / 12, 120) - 1) / (0.08 / 12))); t = "Apartar " + cop(aporte) + " al mes durante 10 años sumaría cerca de " + cop(fv) + " a un 8 % anual (un supuesto educativo, no una promesa)." + (nec ? " Tus metas piden cerca de " + cop(nec) + " al mes." : ""); q = cual ? "¿Eso te acerca a " + cual + " o necesitas más?" : "¿Para qué te gustaría que trabajara esa plata?"; }
+        if (aporte) { var Tp = (CFG.TASAS || {}).portafolio || 0.11, fv = Math.round(crece(0, aporte, Tp, 10)); t = "Invertir " + cop(aporte) + " al mes durante 10 años en un portafolio diversificado sumaría cerca de " + cop(fv) + " (supuesto educativo del " + Math.round(Tp * 100) + " % anual, no una promesa)." + (nec ? (varios ? " Tus metas piden" : " Tu meta pide") + " cerca de " + cop(nec) + " al mes." : ""); q = cual ? "¿Eso te acerca a " + cual + " o necesitas más?" : "¿Para qué te gustaría que trabajara esa plata?"; }
         else { t = "Empezar no tiene que ser grande: lo importante es que el primer aporte sea automático."; q = "¿Cuánto podrías apartar cada mes sin que se note en tu mes?"; }
       } else if (inv) {
         var por = {}; itemsDe("d3_activos").forEach(function (x) { if (!toNum(x.v)) return; var k = x.tj !== undefined && x.tj !== "" ? window.TIPOS_INV[+x.tj] : "Sin tipo"; por[k] = (por[k] || 0) + toNum(x.v); });
@@ -713,7 +713,7 @@
       } else { t = "Todavía no pusiste inversiones ni un aporte posible, y está bien: es un punto de partida."; q = "¿Qué te frena hoy para empezar a invertir?"; }
     } else if (n === 4) {
       var carta = String(getV("d4_carta") || "").trim(), fr = corto(carta.split(/(?<=[.!?])\s+/)[0] || carta, 110);
-      t = carta ? "Una frase de tu carta se me quedó: «" + fr + "». Es una promesa que puedes releer en diciembre de 2027." + (cual ? " Y se conecta con " + cual + "." : "") : "Todavía no escribiste tu carta: es la forma más bonita de ponerle fecha a tus metas.";
+      t = carta ? "Una frase de tu carta se me quedó: «" + fr.replace(/[.!]+$/, "") + "». Es una promesa que puedes releer en diciembre de 2027." + (cual ? " Y se conecta con " + cual + "." : "") : "Todavía no escribiste tu carta: es la forma más bonita de ponerle fecha a tus metas.";
       q = "¿Cuál es la primera cosa de esa carta que harías en enero?";
     } else {
       t = "Este es tu recap: lo que dijeron tus números en estos cinco días.";
@@ -790,7 +790,7 @@
     else if (n === 2 && d.ing && (d.gas || d.cuo)) { tit = "A dónde se va lo que te entra"; filas = [["Te entra", d.ing, "#7E84AE"], ["Gastos", d.gas, "#C2CBFF"]]; if (d.cuo) filas.push(["Cuotas", d.cuo, "#CEA2DD"]); if (d.libre !== null && d.libre > 0) filas.push(["Libre", d.libre, "#DFF3AF"]); }
     else if (n === 3) {
       var ap = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
-      if (ap) { tit = "Si apartas " + cop(ap) + " al mes (supuesto educativo del 8 % anual)"; [1, 3, 5, 10].forEach(function (a, i) { var m = a * 12, r = 0.08 / 12; filas.push([a + (a === 1 ? " año" : " años"), Math.round(ap * ((Math.pow(1 + r, m) - 1) / r)), ["#C2CBFF", "#7E84AE", "#CEA2DD", "#DFF3AF"][i]]); }); }
+      if (ap) { var Tp = (CFG.TASAS || {}).portafolio || 0.11; tit = "Si inviertes " + cop(ap) + " al mes en un portafolio diversificado (supuesto educativo del " + Math.round(Tp * 100) + " % anual)"; [1, 3, 5, 10].forEach(function (a, i) { filas.push([a + (a === 1 ? " año" : " años"), Math.round(crece(0, ap, Tp, a)), ["#C2CBFF", "#7E84AE", "#CEA2DD", "#DFF3AF"][i]]); }); }
     }
     if (!filas.length) return "";
     return '<div class="g-dia"><div class="g-tit">' + esc(tit) + "</div>" + barras(filas) + "</div>";
