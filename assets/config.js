@@ -6,7 +6,7 @@ window.CAL_CFG = {
   // Panel: guarda las respuestas y dice hasta qué día está abierto (lo controla el equipo en el panel, página «Adviento»)
   API: "https://femi-panel.vercel.app/api/adviento",
   // Enlace del grupo de WhatsApp de la dinámica (lo envía Caro). Vacío = muestra «llega muy pronto».
-  GRUPO_WA: "",
+  GRUPO_WA: "https://chat.whatsapp.com/BGQ1akFdvSz0zVQtjgZFxN",
   // Sesión en conjunto con Andre y Tina (día 4).
   SESION: { cuando: "Jueves 3 de diciembre, de 2:00 a 3:00 p. m. (hora de Colombia)", enlace: "" },
   CLUB_URL: "https://www.feminario.co/store",

@@ -559,3 +559,4 @@ h1,h2,h3,.bloque h3,.card h2,.dia-head h1{ text-align:center; }
 .dia-foto-gorro{ position:absolute; width:70px; top:-30px; right:-14px; transform:rotate(18deg); }
 .wa-fin{ margin:16px 0; } .wa-fin .wa-txt{ font-size:15px; } .wa-fin b{ font-size:17px; }
 .puerta-cerrada img{ width:130px; height:auto; animation:menea 3.2s ease-in-out infinite; } .puerta-cerrada .candado{ display:none; }
+.wa-fin{ display:grid; gap:8px; } .wa-fin .btn{ text-align:center; text-decoration:none; }

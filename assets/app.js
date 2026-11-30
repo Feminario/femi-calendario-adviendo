@@ -229,6 +229,10 @@
   // Mensaje para el grupo de WhatsApp: SOLO aparece cuando ya escribió lo de ese día (si no, vacío y el bloque se oculta)
   function msgWa(k) {
     var ms = filasDe("d1_metas").filter(function (f) { return f.n || f.c; }), m0 = ms[0], meta = m0 ? (m0.n || m0.c) + (m0.b ? " para " + fmtFecha(m0.b) : "") : "";
+    var MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    var fechaTxtWa = function (v) { var m = /^(\d{4})-(\d{2})$/.exec(v || ""); return m ? MESES_L[+m[2] - 1] + " de " + m[1] : v; };
+    var minus = function (t) { return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; };
+    if (m0) meta = (m0.n || m0.c) + (m0.b ? " para " + fechaTxtWa(m0.b) : "");
     var cita = function (id, n) { var t = corto(String(getV(id) || "").trim(), n || 160); return t.length > 3 ? t : ""; };
     if (k === 1) return meta ? "Hoy le puse nombre y fecha a mi meta: " + meta + (ms.length > 1 ? " (y " + (ms.length - 1 === 1 ? "una más" : (ms.length - 1) + " más") + ")" : "") + ". ¿Cuál es la tuya? 💜" : "";
     if (k === 2) {
@@ -237,7 +241,7 @@
       if (!tv && !sorp) return "";
       return (tv === "nunca" ? "Hoy confirmé que no tengo deudas 🌱" : "Hoy miré mis deudas sin miedo ni culpa.") + extra + (sorp ? " Lo que más me sorprendió: «" + sorp + "»." : "") + " ¿Y a ti?";
     }
-    if (k === 3) { var ap = toNum(getV("d3_sim_ap")) || sumaV("d3_aportes") || toNum(getV("d3_aporte")); return ap ? "Hoy simulé cuánto crecería mi plata si invierto cada mes" + (m0 ? " para " + (m0.n || m0.c) : "") + ". ¿Tú ya inviertes o estás empezando? 🌱" : ""; }
+    if (k === 3) { var ap = toNum(getV("d3_sim_ap")) || sumaV("d3_aportes") || toNum(getV("d3_aporte")); return ap ? "Hoy simulé cuánto crecería mi plata si invierto cada mes" + (m0 ? " para " + minus(m0.n || m0.c) : "") + ". ¿Tú ya inviertes o estás empezando? 🌱" : ""; }
     if (k === 4) { var c4 = cita("d4_carta", 140); return c4 ? "Hoy le escribí una carta a mi yo de diciembre de 2027 ✨ Un pedacito: «" + c4 + "»" : ""; }
     var para = String(getV("d5_para") || "").trim(), c5 = cita("d5_carta", 140);
     return c5 ? "Hoy le escribí una carta a " + (para || "una mujer que admiro") + " 💌 «" + c5 + "» ¿A quién le escribirías tú?" : "";
@@ -246,7 +250,7 @@
   // MENSAJE PARA EL GRUPO (Sofi, 30 nov 2026): se arma con lo que ELLA escribió y solo aparece al final, después de completar el día
   function cajaWa(n) {
     var m = msgWa(n); if (!m) return "";
-    return '<div class="wa wa-fin"><b>💬 Comparte tu día en el grupo de WhatsApp</b><span class="suave wa-nota">Lo armamos con lo que escribiste hoy. Cópialo y pégalo en el grupo.</span><textarea readonly class="wa-txt" rows="4">' + esc(m) + '</textarea><button type="button" class="btn chico" data-wa-copiar>Copiar mensaje</button></div>';
+    return '<div class="wa wa-fin"><b>💬 Comparte tu día en el grupo de WhatsApp</b><span class="suave wa-nota">Lo armamos con lo que escribiste hoy. Toca «Enviar por WhatsApp» y escoge el grupo del calendario: el mensaje ya va escrito.</span><textarea readonly class="wa-txt" rows="4">' + esc(m) + '</textarea><a class="btn chico" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(m) + '">Enviar por WhatsApp</a><button type="button" class="btn secundario chico" data-wa-copiar>Copiar mensaje</button></div>';
   }
   function emiAvatar(cls) { return '<span class="emi-logo ' + (cls || "") + '"><img class="emi-cara" src="assets/favicon.png" alt="Emi"><img class="emi-gorro" src="assets/gorro-emi.png" alt=""></span>'; }
   function cajaEnlace() {
