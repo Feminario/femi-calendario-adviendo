@@ -471,7 +471,7 @@
     var raiz = document.getElementById("app");
     if (!d) { raiz.innerHTML = '<div class="card centro"><h2>No encontramos ese día</h2><a class="btn" href="index.html' + pre() + '">Volver al camino</a></div>'; return; }
     document.title = d.titulo + " · Adviento Feminario";
-    if (!abierto(n)) { raiz.innerHTML = '<div class="card centro"><div class="puerta-cerrada">' + CANDADO + '</div><h2>Esta puerta se abre el ' + fechaTxt(n) + '</h2><a class="btn" href="index.html' + pre() + '">Volver al camino</a></div>'; return; }
+    if (!abierto(n)) { raiz.innerHTML = '<div class="card centro"><div class="puerta-cerrada"><img src="assets/xm-regalo-s.png" alt=""></div><h2>Esta puerta se abre el ' + fechaTxt(n) + '</h2><a class="btn" href="index.html' + pre() + '">Volver al camino</a></div>'; return; }
     pedirIdentidad(raiz, function () {
       DIA_ACT = n;
       raiz.innerHTML =
