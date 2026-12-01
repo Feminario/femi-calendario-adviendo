@@ -228,7 +228,7 @@
   // Mensaje para el grupo de WhatsApp con lo que ELLA escribió ese día (sin montos de su plata, solo metas y avances)
   // Mensaje para el grupo de WhatsApp: SOLO aparece cuando ya escribió lo de ese día (si no, vacío y el bloque se oculta)
   function msgWa(k) {
-    var ms = filasDe("d1_metas").filter(function (f) { return f.n || f.c; }), m0 = ms[0], meta = m0 ? (m0.n || m0.c) + (m0.b ? " para " + fmtFecha(m0.b) : "") : "";
+    var ms = filasDe("d1_metas").filter(function (f) { return f.n || toNum(f.a); }), m0 = ms[0], meta = m0 ? (m0.n || m0.c) + (m0.b ? " para " + fmtFecha(m0.b) : "") : "";
     var MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     var fechaTxtWa = function (v) { var m = /^(\d{4})-(\d{2})$/.exec(v || ""); return m ? MESES_L[+m[2] - 1] + " de " + m[1] : v; };
     var minus = function (t) { return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; };
@@ -658,7 +658,8 @@
     var m5 = mes503020(), cuo = sumaV("d2_deudas", function (x) { return toNum(x.cuota); });
     var gas = m5 ? m5.nec + m5.gus : sumaV("d2_gastos"), gv = m5 ? m5.gus : sumaV("d2_gastos", function (x) { return x.t === "var" ? toNum(x.v) : 0; });
     var libre = m5 ? m5.libre : ing ? ing - gas - cuo : null;   // en el día 1 las cuotas ya van dentro de «necesidades»
-    var metas = filasDe("d1_metas").filter(function (f) { return f.c || f.n || toNum(f.a); }).map(function (f) { return { nombre: f.n || f.c || "tu meta", costo: toNum(f.a), para: f.b || "", mh: mesesHasta(f.b) }; });
+    // 1 dic 2026 (caso Adriana Mantilla): una fila vacía con solo la categoría («Otra») NO es una meta; antes contaba y dejaba todas las metas «incompletas»
+    var metas = filasDe("d1_metas").filter(function (f) { return f.n || toNum(f.a) || f.b; }).map(function (f) { return { nombre: f.n || f.c || "tu meta", costo: toNum(f.a), para: f.b || "", mh: mesesHasta(f.b) }; });
     var total = metas.reduce(function (t, m) { return t + m.costo; }, 0), falta = Math.max(0, total - aho), mhMax = metas.reduce(function (t, m) { return Math.max(t, m.mh || 0); }, 0);
     var completas = metas.length && metas.every(function (m) { return m.costo && m.para; });
     return { ing: ing, vr: vr, aho: aho, gas: gas, gv: gv, cuo: cuo, libre: libre, metas: metas, completas: completas, necesita: completas && mhMax ? Math.ceil(falta / mhMax) : null,
@@ -713,7 +714,7 @@
       var m5b = mes503020();
       if (m5b && m5b.pa < 20) { t = "En un mes normal apartas el " + Math.round(m5b.pa) + " % para ahorro e inversión; lo sano es 20 %." + (m5b.pg > 30 ? " Los gustos se llevan el " + Math.round(m5b.pg) + " %: ahí está el margen." : m5b.pn > 50 ? " Las necesidades se llevan el " + Math.round(m5b.pn) + " %, más de la mitad." : ""); q = d.metas.length ? "¿Qué moverías para que tu meta reciba su parte cada mes?" : "¿Qué quisieras lograr con ese 20 %?"; }
       else if (!d.metas.length) { t = "Hoy pusiste tus números, pero falta lo más importante: hacia dónde va esa plata. Sin una meta con costo y fecha es difícil saber si alcanza."; q = "¿Qué es lo primero que quisieras lograr con tu plata el próximo año?"; }
-      else if (!d.completas) { t = "Tu meta " + cual + " ya tiene nombre, pero le falta " + (d.metas.some(function (x) { return !x.costo; }) ? "el costo" : "la fecha") + ": con eso te puedo decir cuánto necesitas apartar cada mes."; q = "¿Para cuándo la quieres y cuánto crees que cuesta?"; }
+      else if (!d.completas) { var falta = d.metas.some(function (x) { return !x.costo; }) ? "el costo" : "la fecha"; t = (varios ? "Tus " + d.metas.length + " metas ya tienen nombre, pero a alguna le falta " + falta : "Tu meta " + cual + " ya tiene nombre, pero le falta " + falta) + ": con eso te puedo decir cuánto necesitas apartar cada mes."; q = "¿Para cuándo la quieres y cuánto crees que cuesta?"; }
       else {
         t = (varios ? "Tus " + d.metas.length + " metas juntas piden apartar cerca de " : "Para llegar a " + cual + " en " + fechaLarga(m.para) + " necesitas apartar cerca de ") + cop(nec) + " al mes" + (d.ing ? ", el " + Math.round(nec / d.ing * 100) + " % de lo que te entra" : "") + (varios ? " si quieres llegar a todas a tiempo" : "") + ".";
         if (d.ing && d.vr / d.ing >= 0.3) t += " Ojo: el " + Math.round(d.vr / d.ing * 100) + " % de tu ingreso es variable, así que conviene contar con el mes más flojo.";
@@ -909,6 +910,20 @@
     });
   }
 
-  function tras(f) { return function () { consultarPanel(f); }; }
+  // REPARACIÓN (1 dic 2026, caso Adriana Mantilla y otras 3): si quedó una fila de meta vacía con solo la categoría, se quita y se rehace lo que Emi le dijo
+  // en los días ya completados (con la regla corregida), conservando su nota mental. Se hace una sola vez por dispositivo y se guarda en el panel.
+  function repararMetasFantasma() {
+    try {
+      var ms = filasDe("d1_metas");
+      if (S.metasReparadas || !ms.some(function (f) { return f.c && !f.n && !toNum(f.a) && !f.b; })) return;
+      var buenas = ms.filter(function (f) { return f.n || toNum(f.a) || f.b; });
+      S.v.d1_metas = buenas.length ? buenas : [{ c: "" }];
+      S.emi = S.emi || {};
+      for (var n = 1; n <= total(); n++) if (S.listo[n] && S.emi[n]) { var i = insightDia(n), r = S.emi[n].r; S.emi[n] = { t: i.t, q: i.q, b: i.b, p: i.p, r: r || "" }; }
+      S.metasReparadas = true; guardar(); sincronizar(true);
+      console.log("[adviento] metas reparadas y análisis de Emi rehecho");
+    } catch (e) {}
+  }
+  function tras(f) { return function () { repararMetasFantasma(); consultarPanel(f); }; }
   window.CAL = { portada: tras(pagPortada), dia: tras(pagDia), resumen: tras(pagResumen) };
 })();
