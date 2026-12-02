@@ -654,7 +654,10 @@
       var ok = hechos();
       raiz.querySelector("#identidad").innerHTML =
         '<div class="hola"><label class="foto-sub" title="Subir mi foto">' + avatar("foto") + '<input type="file" accept="image/*" id="foto-in" hidden><i>+</i></label><div><h2>Hola, ' + esc(S.nombre) + "</h2><p>Llevas <strong>" + ok + " de " + total() + '</strong> días.</p><div class="barra"><div style="width:' + Math.round(ok / total() * 100) + '%"></div></div></div></div>' +
-        (ok >= total() ? gracias() : "");
+        (ok >= total() ? gracias() : "") + '<div id="ses-portada"></div>';
+      // SESIÓN DEL JUEVES EN LA PORTADA (Sofi, 1 dic 2026): apenas abren el calendario ven la sesión y se agendan con un toque (no solo en el día 4)
+      var sp = raiz.querySelector("#ses-portada"), se0 = CFG.SESION || {};
+      if (sp && se0.fin && Date.now() < Date.parse(se0.fin.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z"))) CUSTOM.sesion(sp);
       raiz.querySelector("#foto-in").onchange = function (e) { if (e.target.files[0]) subirFoto(e.target.files[0], function () { pagPortada(); }); };
     });
     var cont = raiz.querySelector("#puertas");

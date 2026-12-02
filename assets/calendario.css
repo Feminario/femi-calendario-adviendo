@@ -614,3 +614,12 @@ h1,h2,h3,.bloque h3,.card h2,.dia-head h1{ text-align:center; }
 .c3-barra span{ position:absolute; left:10px; top:50%; transform:translateY(-50%); font-family:'MuseoModerno',sans-serif; font-weight:800; font-size:13.5px; color:var(--morado-oscuro); white-space:nowrap; }
 @media (max-width:420px){ .c3{ padding:14px 12px; } .c3-ret{ grid-template-columns:1fr; } .c3-ret div{ display:flex; justify-content:space-between; align-items:center; text-align:left; } }
 .c3-kpis small{ text-transform:none; letter-spacing:0; font-size:12px; }
+/* Sesión en la portada: versión compacta (1 dic 2026) */
+#ses-portada{ margin:12px 0 4px; }
+#ses-portada .sesion{ display:grid !important; grid-template-columns:64px 1fr; gap:4px 12px; align-items:center; padding:12px 14px !important; text-align:left !important; }
+#ses-portada .sesion img{ width:64px !important; height:64px !important; max-width:none; object-fit:cover; border-radius:16px; margin:0 !important; grid-row:span 1; }
+#ses-portada .sesion>div{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+#ses-portada .sesion b{ font-size:15px; margin:0; }
+#ses-portada .sesion span{ font-size:12.5px; padding:0 !important; background:none !important; text-align:left; }
+#ses-portada .sesion .btn{ margin:0; padding:9px 14px; font-size:13px; width:100%; }
+#ses-portada .sesion>div{ align-items:flex-start !important; }
