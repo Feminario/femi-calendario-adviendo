@@ -675,6 +675,8 @@
     };
     var m5 = mes503020(); if (m5) { h.necesidades_pct = Math.round(m5.pn); h.gustos_pct = Math.round(m5.pg); h.ahorro_inversion_pct = Math.round(m5.pa); h.ideal_50_30_20 = "50/30/20"; }
     if (n === 2) { var ds = deudasSim(), x = toNum(getV("d2_extra")); h.tuvo_deudas = getV("d2_tuvo") || null; if (ds.length && x) { var a = simular(ds, 0), b = simular(ds, x); if (a.meses < 600) { h.aporte_extra_simulado = x; h.meses_sin_aporte = a.meses; h.meses_con_aporte = b.meses; h.intereses_que_se_ahorra = a.int - b.int; } } }
+    // Día 2 = deudas: sin las metas del día 1 (si no, la IA comenta las metas y no la deuda; Sofi, 1 dic 2026)
+    if (n === 2) { delete h.sus_metas; delete h.necesita_apartar_al_mes_para_todas_sus_metas; var dT = deudasSim(); h.deudas_total = dT.reduce(function (a2, y) { return a2 + y.saldo; }, 0) || null; h.numero_de_deudas = dT.length; h.tema_del_dia = "sus deudas: el aporte extra que simuló y si le cabe en lo que le queda libre; si no le cabe o no tiene deudas, la puerta es invertir (mañana)"; }
     if (n === 2) h.lo_que_le_sorprendio = String(getV("d2_sorpresa") || "").trim().slice(0, 200) || null;
     if (n === 3) {
       var inv = sumaV("d3_activos"), aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte")), por = {};
@@ -721,15 +723,26 @@
         q = varios ? "Si no alcanza para todas a la vez, ¿cuál es la que no quieres que espere?" : "¿Qué parte de tu mes estás dispuesta a dejar solo para esta meta?";
       }
     } else if (n === 2) {
-      var sorp = String(getV("d2_sorpresa") || "").trim(), pctCuo = d.ing ? Math.round(d.cuo / d.ing * 100) : 0;
-      if (d.libre !== null && d.libre <= 0) { t = "Tus gastos y cuotas ya se llevan todo lo que te entra: hoy no queda plata libre para tus metas."; q = "¿Qué gasto sientes que podrías mover sin sufrir?"; }
-      else if (d.libre !== null && nec) {
-        if (d.libre >= nec) { t = "Después de gastos y cuotas te quedan libres cerca de " + cop(d.libre) + " al mes y " + cual + (varios ? " piden " : " pide ") + cop(nec) + ": sí alcanza, si esa plata de verdad llega a su destino."; q = "¿A dónde se va hoy esa plata que te queda libre?"; }
-        else { t = cual.charAt(0).toUpperCase() + cual.slice(1) + (varios ? " piden " : " pide ") + cop(nec) + " al mes y, después de gastos y cuotas, te quedan libres " + cop(d.libre) + ": hay una brecha de " + cop(nec - d.libre) + "."; q = "¿Qué gasto moverías, o qué meta cambiarías de fecha, para cerrar esa brecha?"; }
-      } else if (d.libre !== null) { t = "Después de gastos y cuotas te quedan libres cerca de " + cop(d.libre) + " al mes, pero como aún no hay metas con costo y fecha no puedo decirte si eso alcanza para lo que quieres."; q = "¿Qué te gustaría lograr con esa plata?"; }
-      else { t = "Ya está todo junto en un solo lugar: eso es lo que casi nadie hace."; q = "¿Qué número te incomodó más al verlo?"; }
-      if (d.colchon !== null && d.colchon < 3 && d.libre !== null && d.libre > 0) t += " Tu ahorro cubre " + String(d.colchon).replace(".", ",") + " meses de gasto; lo sano son 3.";
-      if (pctCuo >= 30) { t = "Las cuotas se llevan el " + pctCuo + " % de lo que te entra, y eso es lo que más pesa sobre tus metas. " + t; q = "¿Qué deuda quisieras terminar primero?"; }
+      // DÍA 2 = DEUDAS (Sofi, 1 dic 2026): el comentario habla de SUS deudas, del aporte extra que simuló y de si le cabe en lo que le queda libre (día 1);
+      // si no le cabe o no tiene deudas, la puerta es invertir (día 3). Antes este texto de respaldo hablaba de las metas del día 1.
+      var sorp = String(getV("d2_sorpresa") || "").trim(), pctCuo = d.ing ? Math.round(d.cuo / d.ing * 100) : 0, ds = deudasSim(), x = toNum(getV("d2_extra"));
+      var totalD = ds.reduce(function (a, y) { return a + y.saldo; }, 0), libre = d.libre;
+      if (getV("d2_tuvo") === "nunca" || !ds.length) {
+        t = "No tienes deudas: eso ya es una ventaja enorme." + (libre !== null && libre > 0 ? " Los " + cop(libre) + " que te quedan libres al mes pueden empezar a crecer: mañana vemos en cuánto se convertirían invirtiendo." : " Ahora el reto es que lo que ahorras empiece a crecer: eso lo vemos mañana.");
+        q = "Si esa plata empezara a crecer, ¿para qué la usarías?";
+      } else {
+        var a = simular(ds, 0), b = x ? simular(ds, x) : null;
+        t = "Tus deudas suman " + cop(totalD) + (d.cuo ? " y las cuotas se llevan " + cop(d.cuo) + " al mes" + (pctCuo ? ", el " + pctCuo + " % de lo que te entra" : "") : "") + ".";
+        if (b && a.meses < 600 && b.meses < a.meses) {
+          t += " Con " + cop(x) + " extra al mes terminarías " + meses(a.meses - b.meses) + " antes y te ahorrarías " + cop(a.int - b.int) + " en intereses.";
+          if (libre !== null && libre <= 0) { t += " Pero hoy tu mes no deja plata libre para ese abono: la otra salida es que tu plata crezca, y eso lo vemos mañana."; q = "¿Te animarías a invertir aunque sea poco, si eso te ayuda a salir más rápido?"; }
+          else if (libre !== null && x > libre) { t += " Ese abono es más de lo que te queda libre (" + cop(libre) + "): además de gastar menos, la salida es hacer crecer tu plata. Mañana lo vemos."; q = "¿Qué abono sí podrías sostener cada mes sin ahogarte?"; }
+          else { t += libre !== null ? " Y te cabe: te quedan libres " + cop(libre) + " al mes." : ""; q = "¿A qué deuda le harías ese abono primero?"; }
+        } else if (a.meses < 600) {
+          t += " A este ritmo terminas en " + meses(a.meses) + " y pagas cerca de " + cop(a.int) + " en intereses. Mueve el simulador para ver cuánto antes saldrías con un abono extra.";
+          q = libre !== null && libre > 0 ? "¿Qué parte de tus " + cop(libre) + " libres le pondrías a la deuda?" : "¿Qué deuda quisieras terminar primero?";
+        } else { t += " Con las cuotas de hoy casi no baja: vale la pena revisar las tasas y la cuota mínima."; q = "¿Cuál de tus deudas tiene la tasa más alta?"; }
+      }
       if (sorp) q = "Dijiste que te sorprendió: «" + corto(sorp, 80) + "». ¿Qué harías distinto este mes con eso?";
     } else if (n === 3) {
       var camino = getV("d3_camino"), inv = sumaV("d3_activos"), aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
@@ -760,8 +773,9 @@
       b = d.metas.length ? "Le pusiste nombre" + (d.completas ? ", costo y fecha" : "") + " a " + (d.metas.length > 1 ? "tus " + d.metas.length + " metas" : "tu meta") + ": eso ya es más de lo que hace la mayoría." : (d.ing ? "Ya sabes cuánto te entra al mes: ese es el punto de partida." : "");
       p = nec ? "Esta semana programa una transferencia automática de " + cop(nec) + " el día que te pagan." : "Escoge una meta y ponle costo y fecha antes del domingo.";
     } else if (n === 2) {
-      b = d.gas ? "Pusiste tus gastos y tus deudas en un solo lugar: eso es lo que da claridad." : "";
-      p = d.libre !== null && d.libre <= 0 ? "Revisa tus 3 gastos más grandes y escoge uno para bajar este mes." : d.faltaColchon ? "Empieza tu colchón: aparta una parte fija hasta completar " + cop(3 * d.gas) + " (3 meses de gasto)." : "Dale un destino a la plata que te queda libre el mismo día que te pagan.";
+      var ds2 = deudasSim(), x2 = toNum(getV("d2_extra"));
+      b = ds2.length ? "Miraste tus deudas de frente, con su cuota" + (x2 ? ", y simulaste un abono extra" : "") + ": eso es lo que casi nadie hace." : "Revisaste si tienes deudas: saber que no las tienes también es claridad.";
+      p = ds2.length ? (x2 && d.libre !== null && x2 <= d.libre ? "Programa el abono extra de " + cop(x2) + " a la deuda con la tasa más alta el día que te pagan." : d.libre !== null && d.libre <= 0 ? "Revisa tus 3 gastos más grandes y escoge uno para bajar este mes." : "Escoge la deuda con la tasa más alta y abónale algo extra este mes, aunque sea poco.") : (d.libre !== null && d.libre > 0 ? "Separa los " + cop(d.libre) + " libres el día que te pagan: mañana vemos cómo ponerlos a crecer." : "Escoge un gasto para bajar y aparta esa diferencia.");
     } else if (n === 3) {
       var aporte = sumaV("d3_aportes") || toNum(getV("d3_aporte"));
       b = aporte ? "Ya tienes una cifra para invertir cada mes (" + cop(aporte) + "): eso es lo que hace crecer la plata." : (sumaV("d3_activos") ? "Ya tienes plata invertida: ahora se trata de que trabaje para tus metas." : "Mirar tus inversiones de frente ya es un paso.");
