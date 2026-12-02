@@ -50,7 +50,6 @@ window.DIAS = [
         { v: "no", t: "Nunca he invertido", sub: "Demos tu primer paso", img: "nv-arbol.png", bloques: [
           { t: "nums", titulo: "Tu primer paso", campos: [{ id: "d3_aporte", label: "¿Cuánto podrías apartar al mes para empezar?", moneda: true, ph: "$" }] } ] } ] },
       { t: "custom", k: "sim_inv" },
-      { t: "custom", k: "juntas" },
       { t: "wa", k: 3 }
     ] },
 

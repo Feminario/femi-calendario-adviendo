@@ -347,7 +347,9 @@
     sesion: function (el) {
       var se = CFG.SESION || {};
       el.innerHTML = '<div class="sesion"><img src="assets/andre-tina-navidad.jpg" alt="Andre y Tina"><div><b>Sesión con Andre y Tina</b><span>' + esc(se.cuando || "") + "</span>" +
-        (se.enlace ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(se.enlace) + '">Entrar a la sesión</a>' : '<span class="suave">El enlace de conexión aparece aquí el día de la sesión.</span>') + "</div></div>";
+        (se.enlace ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(se.enlace) + '">Entrar a la sesión</a>' : '<span class="suave">El enlace de conexión aparece aquí el día de la sesión.</span>') +
+        // Un toque y queda en SU calendario de Google, con el enlace del Meet (Sofi, 1 dic 2026)
+        (se.inicio && se.fin ? '<a class="btn secundario chico" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(se.titulo || "Sesión con Andre y Tina") + "&dates=" + se.inicio + "/" + se.fin + "&ctz=America/Bogota&details=" + encodeURIComponent("Sesión del calendario de adviento con Andre y Tina.\n\nEntra aquí: " + (se.enlace || "")) + "&location=" + encodeURIComponent(se.enlace || "") + '">📅 Agregar a mi calendario</a>' : "") + "</div></div>";
     },
     // 50/30/20 de su mes normal (día 1)
     regla503020: function (el) {
@@ -1020,9 +1022,19 @@
         function imprimir() { av.textContent = "En el cuadro que se abre, elige «Guardar como PDF»."; window.print(); }
         if (window.html2pdf) {
           btn.disabled = true; btn.textContent = "Preparando tu PDF…";
-          window.html2pdf().set({ margin: [10, 8, 12, 8], filename: "mi-adviento-feminario.pdf", image: { type: "jpeg", quality: 0.96 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "avoid-all"], avoid: [".r-item", ".plan-fila"] } }).from(doc).save()
-            .then(function () { btn.disabled = false; btn.textContent = "Descargar mi PDF"; av.textContent = "Listo, revisa tus descargas."; confeti({ n: 80, dur: 2000 }); })
-            .catch(function () { btn.disabled = false; btn.textContent = "Descargar mi PDF"; imprimir(); });
+          // PDF EN BLANCO (Sofi, 1 dic 2026): html2canvas capturaba con la página desplazada (páginas vacías), las animaciones de entrada a medias
+          // (tarjetas cortadas y montadas) y «avoid-all» partía mal las tarjetas altas. Ahora: arriba del todo, sin animaciones ni vidrio, y solo se evita
+          // partir las piezas pequeñas.
+          window.scrollTo(0, 0);
+          var abiertos = [].slice.call(doc.querySelectorAll("details")).filter(function (x) { return !x.open; }); abiertos.forEach(function (x) { x.open = true; });
+          doc.classList.add("pdf-captura");
+          var listo2 = function () { doc.classList.remove("pdf-captura"); abiertos.forEach(function (x) { x.open = false; }); };
+          window.html2pdf().set({ margin: [10, 8, 12, 8], filename: "mi-adviento-feminario.pdf", image: { type: "jpeg", quality: 0.95 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0, windowWidth: Math.max(420, doc.scrollWidth),
+              onclone: function (d) { var st = d.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.pdf-captura *{opacity:1!important}"; d.head.appendChild(st); } },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], avoid: [".wr-hero > *", ".wr-graf", ".nube-nota", ".wr-emi li", ".r-item", ".plan-fila", ".pdf-portada"] } }).from(doc).save()
+            .then(function () { listo2(); btn.disabled = false; btn.textContent = "Descargar mi PDF"; av.textContent = "Listo, revisa tus descargas."; confeti({ n: 80, dur: 2000 }); })
+            .catch(function () { listo2(); btn.disabled = false; btn.textContent = "Descargar mi PDF"; imprimir(); });
         } else imprimir();
       };
     });
