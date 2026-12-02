@@ -567,3 +567,50 @@ h1,h2,h3,.bloque h3,.card h2,.dia-head h1{ text-align:center; }
 .luces-cel .foco{ filter:drop-shadow(0 0 6px currentColor); animation:foco-cel 2.6s ease-in-out infinite; }
 @keyframes foco-cel{ 0%,100%{ opacity:1; } 50%{ opacity:.35; } }
 @media (prefers-reduced-motion: reduce){ .luces-cel .foco{ animation:none; } }
+
+/* Día 3: simulador de inversión con sus posibilidades (1 dic 2026) */
+.c3{ background:linear-gradient(135deg,#fff,var(--rosa-claro)); border:2px solid var(--periwinkle); border-radius:22px; padding:16px; margin:14px 0; min-width:0; }
+.c3-pos p{ margin:6px 0; font-size:13.5px; background:#fff; border-radius:12px; padding:8px 12px; border-left:4px solid var(--lavanda); }
+.c3-ctl{ margin-top:14px; }
+.c3-top{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.c3-top label,.c3-lab{ font-weight:700; font-size:13.5px; color:var(--morado-oscuro); }
+.c3-top output{ font-family:'MuseoModerno',sans-serif; font-weight:800; font-size:19px; color:var(--morado); white-space:nowrap; }
+.c3 input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:10px; border-radius:99px; margin:10px 0 0; cursor:pointer; background:linear-gradient(90deg,var(--morado) var(--p,50%),rgba(126,132,174,.18) var(--p,50%)); padding:0; border:0; }
+.c3 input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:26px; height:26px; border-radius:50%; background:#fff; border:6px solid var(--morado); box-shadow:0 4px 12px rgba(76,79,104,.3); }
+.c3 input[type=range]::-moz-range-thumb{ width:16px; height:16px; border-radius:50%; background:#fff; border:6px solid var(--morado); }
+.c3-chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.c3-chips button{ font:inherit; font-size:12.5px; font-weight:700; border:1.5px solid rgba(126,132,174,.3); background:#fff; color:var(--morado-oscuro); padding:6px 11px; border-radius:99px; cursor:pointer; }
+.c3-chips button[aria-pressed=true]{ background:var(--morado); color:#fff; border-color:var(--morado); }
+.c3-fila{ display:grid; grid-template-columns:90px 1fr; gap:12px; margin-top:14px; align-items:start; }
+.c3-fila label{ font-size:13.5px; font-weight:700; color:var(--morado-oscuro); margin:0; }
+.c3-fila input{ margin-top:6px; padding:10px 12px; }
+.c3-pierdes{ margin-top:16px; background:linear-gradient(135deg,var(--morado-oscuro),#6c6f98); color:#fff; border-radius:20px; padding:16px; }
+.c3-pierdes small{ font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; opacity:.85; }
+.c3-pierdes>b{ display:block; font-family:'MuseoModerno',sans-serif; font-size:clamp(30px,8vw,46px); line-height:1.1; color:var(--verde); margin:4px 0 10px; }
+.c3-kpis{ display:grid; gap:6px; }
+.c3-kpis div{ display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); border-radius:12px; padding:7px 12px; }
+.c3-kpis small{ display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:rgba(255,255,255,.8); }
+.c3-kpis i{ width:10px; height:10px; border-radius:3px; }
+.c3-kpis b{ font-family:'MuseoModerno',sans-serif; font-size:15px; white-space:nowrap; }
+.c3-chart{ position:relative; margin-top:14px; touch-action:pan-y; }
+.c3-chart svg{ width:100%; height:auto; display:block; overflow:visible; }
+.c3-chart .ax{ font:600 11px 'Montserrat',sans-serif; fill:var(--morado-suave); }
+.c3-chart .gl{ stroke:rgba(126,132,174,.15); }
+.c3-chart .l{ fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.c3-chart .tn{ font:700 10px 'Montserrat',sans-serif; fill:var(--morado-suave); }
+.c3-chart .tg{ font:800 13px 'MuseoModerno',sans-serif; }
+.c3-tip{ position:absolute; top:6px; background:#fff; border-radius:12px; padding:8px 10px; box-shadow:0 10px 26px rgba(76,79,104,.2); font-size:12px; display:grid; gap:2px; pointer-events:none; white-space:nowrap; color:var(--morado-oscuro); }
+.c3-rojo{ color:#B24A72; }
+.c3-sub{ font-family:'MuseoModerno',sans-serif; font-weight:800; font-size:16px; color:var(--morado-oscuro); margin:18px 0 6px; }
+.c3-ret{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.c3-ret div{ background:#fff; border-radius:14px; padding:10px; border-top:4px solid var(--c); text-align:center; min-width:0; }
+.c3-ret small{ display:block; font-size:11.5px; font-weight:700; color:var(--morado-suave); }
+.c3-ret b{ font-family:'MuseoModerno',sans-serif; font-size:16px; color:var(--morado-oscuro); }
+.c3-esp{ display:grid; gap:8px; }
+.c3-fila-esp{ display:grid; grid-template-columns:108px 1fr; gap:8px; align-items:center; font-size:12.5px; font-weight:700; color:var(--morado-oscuro); }
+.c3-fila-esp em{ display:block; font-style:normal; color:#B24A72; font-size:11.5px; white-space:nowrap; }
+.c3-barra{ position:relative; height:34px; background:rgba(126,132,174,.1); border-radius:10px; overflow:hidden; }
+.c3-barra i{ position:absolute; inset:0 auto 0 0; border-radius:10px; transition:width .6s; }
+.c3-barra span{ position:absolute; left:10px; top:50%; transform:translateY(-50%); font-family:'MuseoModerno',sans-serif; font-weight:800; font-size:13.5px; color:var(--morado-oscuro); white-space:nowrap; }
+@media (max-width:420px){ .c3{ padding:14px 12px; } .c3-ret{ grid-template-columns:1fr; } .c3-ret div{ display:flex; justify-content:space-between; align-items:center; text-align:left; } }
+.c3-kpis small{ text-transform:none; letter-spacing:0; font-size:12px; }

@@ -8,7 +8,7 @@ window.CAL_CFG = {
   // Enlace del grupo de WhatsApp de la dinámica (lo envía Caro). Vacío = muestra «llega muy pronto».
   GRUPO_WA: "https://chat.whatsapp.com/BGQ1akFdvSz0zVQtjgZFxN",
   // Sesión en conjunto con Andre y Tina (día 4).
-  SESION: { cuando: "Jueves 3 de diciembre, de 2:00 a 3:00 p. m. (hora de Colombia)", enlace: "" },
+  SESION: { cuando: "Jueves 3 de diciembre, a las 6:00 p. m. (hora de Colombia)", enlace: "" },
   CLUB_URL: "https://www.feminario.co/store",
   CALC110_URL: "https://feminario.github.io/calculadora-feminario/",
   MAPA_URL: "https://feminario.github.io/Tu-mapa-de-dinero/",

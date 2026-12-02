@@ -396,30 +396,134 @@
     puerta_inversion: function (el) {
       el.innerHTML = '<div class="puerta"><b>Sin deudas, tu plata puede trabajar para ti.</b> Lo que hoy no se va en cuotas puede crecer: mañana simulamos cuánto podrías tener invirtiendo cada mes.</div>';
     },
-    // Simulador de inversión: aporte mensual → valor en el tiempo y edad de retiro; cuenta de ahorros vs CDT vs portafolio diversificado
+    // SIMULADOR DEL DÍA 3 (Sofi, 1 dic 2026): como la calculadora de inversión de Feminario, pero con SUS posibilidades (día 1 y día 2):
+    // cuánto puede invertir (lo que ya aparta, lo que le queda libre después del abono a su deuda), en cuánto se convierte, a qué edad podría retirarse,
+    // y cómo se ve frente a dejarla sin invertir, en la cuenta de ahorros o en un CDT vs. un portafolio diversificado. Abajo sigue «por qué invertimos juntas».
     sim_inv: function (el) {
-      el.innerHTML = '<div class="sim"><div class="res-label">Simulador: ¿en cuánto se convierte?</div>' +
-        '<div class="sim-2"><label>Invierto al mes ($)<input type="text" inputmode="numeric" id="si-ap" placeholder="$"></label><label>Mi edad<input type="text" inputmode="numeric" id="si-edad" placeholder="Años"></label></div><div data-r></div></div>';
-      var ap = el.querySelector("#si-ap"), ed = el.querySelector("#si-edad"), out = el.querySelector("[data-r]");
-      function base() { return toNum(getV("d3_sim_ap")) || sumaV("d3_aportes") || toNum(getV("d3_aporte")) || num("d1_aho_mes") || 0; }
-      ap.value = base() ? Number(base()).toLocaleString("es-CO") : ""; ed.value = getV("d3_edad") || "";
-      ap.oninput = function () { var d = ap.value.replace(/\D/g, ""); ap.value = d ? Number(d).toLocaleString("es-CO") : ""; setV("d3_sim_ap", d); pinta(); };
-      ed.oninput = function () { ed.value = ed.value.replace(/\D/g, "").slice(0, 2); setV("d3_edad", ed.value); pinta(); };
-      function pinta() {
-        var a = toNum(getV("d3_sim_ap")) || base(), edad = +getV("d3_edad") || 0, ini = sumaV("d3_activos"), T = CFG.TASAS || { ahorros: 0.01, cdt: 0.09, portafolio: 0.11 };
-        if (!a) { out.innerHTML = '<p class="suave">Escribe cuánto podrías invertir al mes.</p>'; return; }
-        var V = [["Cuenta de ahorros", T.ahorros, "#C2CBFF"], ["CDT", T.cdt, "#CEA2DD"], ["Portafolio diversificado", T.portafolio, "#7E84AE"]];
-        var anios = [5, 10, 20], max = crece(ini, a, T.portafolio, 20);
-        var h = '<div class="si-graf">' + anios.map(function (y) { return '<div class="si-col"><div class="si-barras">' + V.map(function (v, i) { var x = crece(ini, a, v[1], y); return '<i title="' + v[0] + ": " + cop(x) + '" style="--h:' + Math.max(2, Math.round(x / max * 100)) + "%;--d:" + (i * 0.12) + "s;background:" + v[2] + '"></i>'; }).join("") + "</div><small>" + y + " años</small></div>"; }).join("") + "</div>" +
-          '<div class="si-ley">' + V.map(function (v) { return '<span><i style="background:' + v[2] + '"></i>' + v[0] + " <b>" + cop(crece(ini, a, v[1], 20)) + "</b></span>"; }).join("") + '<span class="suave">En 20 años, solo guardando sin rendimiento: ' + cop(ini + a * 240) + "</span></div>";
-        var m = mes503020(), gastoMes = m ? m.nec + m.gus : sumaV("d2_gastos");
-        if (edad && gastoMes) {
-          var meta = gastoMes * 12 * 25, txt = V.map(function (v) { var y = anioMeta(ini, a, v[1], meta); return '<li><b>' + v[0] + ":</b> " + (y === null || edad + y > 90 ? "no alcanzaría antes de los 90" : "a los " + (edad + y) + " años") + "</li>"; }).join("");
-          h += '<div class="si-retiro"><b>¿A qué edad podrías retirarte?</b><span class="suave"> Para vivir con tu gasto de hoy (' + cop(gastoMes) + " al mes) necesitarías cerca de " + cop(meta) + ".</span><ul>" + txt + "</ul></div>";
-        } else h += '<p class="suave">Pon tu edad para ver a qué edad podrías retirarte.</p>';
-        out.innerHTML = h + '<div class="suave sim-nota">Supuestos educativos de rentabilidad anual: cuenta de ahorros ' + Math.round(T.ahorros * 100) + " %, CDT " + Math.round(T.cdt * 100) + " %, portafolio diversificado " + Math.round(T.portafolio * 100) + " %. No es una promesa ni asesoría personalizada.</div>";
+      var T = CFG.TASAS || { ahorros: 0.01, cdt: 0.09, portafolio: 0.11 };
+      var OP = [
+        { n: "Sin invertir", t: 0, c: "#C9C6D6", txt: "#9A97AE", dash: "5 6" },
+        { n: "Cuenta de ahorros", corto: "Ahorros", t: T.ahorros, c: "#C2CBFF", txt: "#7C86C9" },
+        { n: "CDT", t: T.cdt, c: "#CEA2DD", txt: "#B67FC8" },
+        { n: "Portafolio diversificado", corto: "Portafolio", t: T.portafolio, c: "#7E84AE", txt: "#7E84AE" }
+      ], INV = 3;
+      OP.forEach(function (o) { o.corto = o.corto || o.n; });
+      var AP = [0, 50e3, 100e3, 150e3, 200e3, 250e3, 300e3, 400e3, 500e3, 600e3, 700e3, 800e3, 1e6, 1.2e6, 1.5e6, 2e6, 2.5e6, 3e6, 4e6, 5e6, 7e6, 10e6];
+      // SUS posibilidades
+      var m = mes503020(), yaAparta = m ? m.aho : num("d1_aho_mes"), libre = m ? m.libre : null, ini = sumaV("d1_ahorros");
+      var ds = deudasSim(), extra = toNum(getV("d2_extra")), abono = ds.length && extra && libre !== null && extra <= libre ? extra : 0;
+      var libreDisp = libre !== null ? Math.max(0, libre - abono) : 0;
+      var tasaDeuda = ds.reduce(function (t, x) { return Math.max(t, Math.pow(1 + x.r, 12) - 1); }, 0);
+      var gastoMes = m ? m.nec + m.gus : 0;
+      var ops = [];
+      if (yaAparta) ops.push(["Lo que ya apartas", yaAparta]);
+      if (libreDisp) ops.push([abono ? "Lo libre tras el abono" : "Lo que te queda libre", libreDisp]);
+      if (yaAparta && libreDisp) ops.push(["Las dos juntas", yaAparta + libreDisp]);
+      var base = toNum(getV("d3_sim_ap")) || sumaV("d3_aportes") || toNum(getV("d3_aporte")) || (ops[0] ? ops[0][1] : 100e3);
+      var S3 = { ap: base, an: +getV("d3_an") || 20, edad: +getV("d3_edad") || 0, hoy: getV("d3_hoy") !== undefined && getV("d3_hoy") !== "" ? +getV("d3_hoy") : 1 }, hover = null;
+      function idx(v) { var b = 0; AP.forEach(function (x, i) { if (Math.abs(x - v) < Math.abs(AP[b] - v)) b = i; }); return b; }
+      function corto(v) { return v >= 1e9 ? "$" + (v / 1e9).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " mil M" : v >= 1e6 ? "$" + Math.round(v / 1e6).toLocaleString("es-CO") + " M" : cop(v); }
+      function mill(v) { v = Math.max(0, Math.round(v)); return v >= 1e9 ? "$" + (v / 1e9).toLocaleString("es-CO", { maximumFractionDigits: 2 }) + " mil millones" : v >= 1e6 ? "$" + (v / 1e6).toLocaleString("es-CO", { maximumFractionDigits: v >= 1e8 ? 0 : 1 }) + " millones" : cop(v); }
+      function nice(v) { var e = Math.pow(10, Math.floor(Math.log10(v || 1))), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
+      function pct(r) { return (r * 100).toLocaleString("es-CO", { maximumFractionDigits: 0 }) + " %"; }
+
+      el.innerHTML = '<div class="c3">' +
+        '<div class="res-label">Simulador: ¿en cuánto se convierte tu plata?</div>' +
+        '<div class="c3-pos" data-pos></div>' +
+        '<div class="c3-ctl"><div class="c3-top"><label for="c3-ap">Invierto al mes</label><output data-o-ap></output></div><input type="range" id="c3-ap" min="0" max="' + (AP.length - 1) + '" step="1">' +
+        (ops.length ? '<div class="c3-chips" data-ops>' + ops.map(function (o) { return '<button type="button" data-v="' + o[1] + '">' + esc(o[0]) + " · " + corto(o[1]) + "</button>"; }).join("") + "</div>" : "") + "</div>" +
+        '<div class="c3-ctl"><div class="c3-top"><label for="c3-an">Durante</label><output data-o-an></output></div><input type="range" id="c3-an" min="1" max="40" step="1"></div>' +
+        '<div class="c3-fila"><label>Mi edad<input type="text" inputmode="numeric" id="c3-edad" placeholder="Años"></label><div><span class="c3-lab">¿Dónde tienes tu plata hoy?</span><div class="c3-chips" data-hoy>' + OP.slice(0, 3).map(function (o, i) { return '<button type="button" data-v="' + i + '">' + o.n + "</button>"; }).join("") + "</div></div></div>" +
+        '<div class="c3-pierdes" aria-live="polite"><small data-tit></small><b data-num></b><div class="c3-kpis" data-kpis></div></div>' +
+        '<div class="c3-chart" data-chart></div>' +
+        '<div class="c3-sub">¿A qué edad podrías retirarte?</div><div data-retiro></div>' +
+        '<div class="c3-sub">El costo de esperar</div><div class="c3-esp" data-esp></div>' +
+        '<div class="suave sim-nota">Supuestos educativos de rentabilidad anual: cuenta de ahorros ' + pct(T.ahorros) + ", CDT " + pct(T.cdt) + ", portafolio diversificado " + pct(T.portafolio) + ". Sin inflación ni impuestos. No es una promesa ni asesoría personalizada.</div></div>";
+      var q = function (s) { return el.querySelector(s); }, rAp = q("#c3-ap"), rAn = q("#c3-an"), iEd = q("#c3-edad");
+      iEd.value = S3.edad || "";
+
+      function posibilidades() {
+        var h = [];
+        if (libre !== null && libre <= 0) h.push("Según tu día 1, hoy tu mes no deja plata libre. Empezar con poco también cuenta: mira qué pasa con $50.000 al mes.");
+        else if (libre !== null) h.push("Según tu día 1, te quedan libres <b>" + cop(libre) + "</b> al mes" + (abono ? " y, después del abono de " + cop(abono) + " a tu deuda, <b>" + cop(libreDisp) + "</b>" : "") + (yaAparta ? ". Además ya apartas " + cop(yaAparta) + "." : "."));
+        else if (yaAparta) h.push("Según tu día 1, ya apartas " + cop(yaAparta) + " al mes.");
+        if (ini) h.push("Tienes " + cop(ini) + " guardados: el simulador los cuenta como punto de partida.");
+        if (tasaDeuda > T.portafolio + 0.02) h.push("Ojo: tu deuda más cara cobra cerca del " + pct(tasaDeuda) + " al año. Abonarle primero te rinde más que el " + pct(T.portafolio) + " de un portafolio; lo ideal es hacer las dos cosas.");
+        q("[data-pos]").innerHTML = h.map(function (x) { return "<p>" + x + "</p>"; }).join("");
       }
-      pinta.el = el; VIVOS.push(pinta); pinta();
+
+      function pinta() {
+        rAp.value = idx(S3.ap); rAn.value = S3.an;
+        [rAp, rAn].forEach(function (r) { r.style.setProperty("--p", (r.value - r.min) / (r.max - r.min) * 100 + "%"); });
+        q("[data-o-ap]").textContent = cop(S3.ap); q("[data-o-an]").textContent = S3.an + (S3.an === 1 ? " año" : " años");
+        el.querySelectorAll("[data-ops] button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.v === S3.ap)); });
+        el.querySelectorAll("[data-hoy] button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.v === S3.hoy)); });
+        var n = S3.an, H = OP[S3.hoy], inv = crece(ini, S3.ap, OP[INV].t, n), hoy = crece(ini, S3.ap, H.t, n), tu = ini + S3.ap * 12 * n;
+        q("[data-tit]").textContent = "Lo que dejas de ganar en " + n + (n === 1 ? " año" : " años");
+        q("[data-num]").textContent = mill(inv - hoy);
+        q("[data-kpis]").innerHTML = [["Invirtiendo", inv, "#DFF3AF"], [H.n, hoy, H.c], ["Lo que pones tú", tu, "#F7C175"]].map(function (k) { return '<div><small><i style="background:' + k[2] + '"></i>' + k[0] + "</small><b>" + mill(k[1]) + "</b></div>"; }).join("");
+        grafica(); retiro(); esperar();
+      }
+
+      function grafica() {
+        var box = q("[data-chart]"), W = Math.max(280, Math.min(720, box.clientWidth || 340)), chico = W < 480, Hh = chico ? 230 : 280;
+        var L = chico ? 44 : 54, R = chico ? 86 : 120, Tt = 14, B = 28, w = W - L - R, h = Hh - Tt - B, n = S3.an;
+        var top = crece(ini, S3.ap, OP[INV].t, n) || 1, paso = nice(top / 4), max = Math.ceil(top / paso) * paso;
+        var x = function (y) { return L + y / n * w; }, yv = function (v) { return Tt + h - v / max * h; };
+        var pasos = Math.min(n * 6, 160), P = OP.map(function (o) { var a = []; for (var i = 0; i <= pasos; i++) { var y = i / pasos * n; a.push([x(y), yv(crece(ini, S3.ap, o.t, y))]); } return a; });
+        var seg = function (a) { return a.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join("L"); };
+        var s = '<svg viewBox="0 0 ' + W + " " + Hh + '" role="img" aria-label="Cómo crece tu plata en cada opción"><defs><linearGradient id="c3g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CEA2DD" stop-opacity=".6"/><stop offset="1" stop-color="#C2CBFF" stop-opacity=".12"/></linearGradient></defs>';
+        for (var v = 0; v <= max + 1; v += paso) { var yy = yv(v); s += '<line class="gl" x1="' + L + '" x2="' + (L + w) + '" y1="' + yy + '" y2="' + yy + '"/><text class="ax" x="' + (L - 8) + '" y="' + (yy + 4) + '" text-anchor="end">' + (v ? corto(v) : "0") + "</text>"; }
+        var tk = n <= (chico ? 5 : 10) ? 1 : n <= 20 ? 5 : 10;
+        for (var t = 0; t <= n; t += tk) s += '<text class="ax" x="' + x(t) + '" y="' + (Hh - 6) + '" text-anchor="middle">' + (t ? (chico ? "" : "año ") + t : "hoy") + "</text>";
+        s += '<path d="M' + seg(P[INV]) + "L" + seg(P[S3.hoy].slice().reverse()) + 'Z" fill="url(#c3g)"/>';
+        OP.forEach(function (o, i) { var k = i === INV || i === S3.hoy; s += '<path class="l" d="M' + seg(P[i]) + '" stroke="' + o.c + '" stroke-width="' + (i === INV ? 4.5 : k ? 3.5 : 2.2) + '" opacity="' + (k ? 1 : .55) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : "") + "/>"; });
+        var ends = OP.map(function (o, i) { return { i: i, y0: P[i][P[i].length - 1][1], y: P[i][P[i].length - 1][1] }; }).sort(function (a, b) { return a.y - b.y; });
+        for (var j = 1; j < ends.length; j++) if (ends[j].y - ends[j - 1].y < 28) ends[j].y = ends[j - 1].y + 28;
+        var ex = ends[ends.length - 1].y - (Tt + h); if (ex > 0) ends.forEach(function (e) { e.y -= ex; });
+        ends.forEach(function (e) { var o = OP[e.i], k = e.i === INV || e.i === S3.hoy; s += '<circle cx="' + (L + w) + '" cy="' + e.y0 + '" r="' + (k ? 4.5 : 3) + '" fill="' + o.c + '"/><text x="' + (L + w + 10) + '" y="' + (e.y - 2) + '" class="tn">' + o.corto + '</text><text x="' + (L + w + 10) + '" y="' + (e.y + 12) + '" class="tg" fill="' + o.txt + '" opacity="' + (k ? 1 : .7) + '">' + corto(crece(ini, S3.ap, o.t, n)) + "</text>"; });
+        var hv = hover !== null && hover < n ? hover : null;
+        if (hv !== null) { s += '<line x1="' + x(hv) + '" x2="' + x(hv) + '" y1="' + Tt + '" y2="' + (Tt + h) + '" stroke="#4C4F68" stroke-opacity=".35" stroke-dasharray="3 4"/>'; OP.forEach(function (o, i) { s += '<circle cx="' + x(hv) + '" cy="' + yv(crece(ini, S3.ap, o.t, hv)) + '" r="' + (i === INV ? 5.5 : 4) + '" fill="#fff" stroke="' + o.c + '" stroke-width="3"/>'; }); }
+        s += "</svg>";
+        if (hv !== null) {
+          var a = crece(ini, S3.ap, OP[INV].t, hv), b = crece(ini, S3.ap, OP[S3.hoy].t, hv), der = x(hv) / W > 0.55;
+          s += '<div class="c3-tip" style="' + (der ? "right:" + ((W - x(hv)) / W * 100 + 2) : "left:" + (x(hv) / W * 100 + 2)) + '%"><b>' + (hv ? "Año " + hv : "Hoy") + "</b><span>" + OP[INV].corto + " <b>" + mill(a) + "</b></span><span>" + OP[S3.hoy].corto + " <b>" + mill(b) + '</b></span><span class="c3-rojo">Pierdes <b>' + mill(a - b) + "</b></span></div>";
+        }
+        box.innerHTML = s;
+        var svg = box.querySelector("svg");
+        function mueve(ev) { var r = svg.getBoundingClientRect(), y = Math.round(((ev.clientX - r.left) / r.width * W - L) / w * n); y = Math.max(0, Math.min(n, y)); if (y !== hover) { hover = y; grafica(); } }
+        svg.onpointermove = mueve; svg.onpointerdown = mueve; box.onpointerleave = function () { hover = null; grafica(); };
+      }
+
+      function retiro() {
+        var out = q("[data-retiro]");
+        if (!S3.edad) { out.innerHTML = '<p class="suave">Pon tu edad para ver a qué edad podrías retirarte.</p>'; return; }
+        if (!gastoMes) { out.innerHTML = '<p class="suave">Llena tus gastos en el día 1 para calcular cuánto necesitarías para retirarte.</p>'; return; }
+        var meta = gastoMes * 12 * 25;
+        out.innerHTML = '<p class="suave">Para vivir con tu gasto de hoy (' + cop(gastoMes) + " al mes) necesitarías cerca de " + mill(meta) + '.</p><div class="c3-ret">' + OP.slice(1).map(function (o) {
+          var y = anioMeta(ini, S3.ap, o.t, meta), ok = y !== null && S3.edad + y <= 90;
+          return '<div style="--c:' + o.c + '"><small>' + o.n + "</small><b>" + (ok ? (S3.edad + y) + " años" : "después de los 90") + "</b></div>";
+        }).join("") + "</div>";
+      }
+
+      function esperar() {
+        var n = S3.an, base0 = crece(ini, S3.ap, OP[INV].t, n), cols = { 0: "#7E84AE", 1: "#CEA2DD", 3: "#C2CBFF", 5: "#E3E1EC" };
+        q("[data-esp]").innerHTML = [0, 1, 3, 5].filter(function (e) { return e < n; }).map(function (e) {
+          var v = e ? crece(crece(ini, S3.ap, OP[S3.hoy].t, e), S3.ap, OP[INV].t, n - e) : base0;
+          return '<div class="c3-fila-esp"><div>' + (e ? "Empiezo en " + e + (e === 1 ? " año" : " años") + "<em>−" + mill(base0 - v) + "</em>" : "Empiezo hoy") + '</div><div class="c3-barra"><i style="width:' + Math.max(6, v / (base0 || 1) * 100) + "%;background:" + cols[e] + '"></i><span>' + mill(v) + "</span></div></div>";
+        }).join("");
+      }
+
+      rAp.oninput = function () { S3.ap = AP[rAp.value]; setV("d3_sim_ap", String(S3.ap)); hover = null; pinta(); };
+      rAn.oninput = function () { S3.an = +rAn.value; setV("d3_an", String(S3.an)); hover = null; pinta(); };
+      iEd.oninput = function () { iEd.value = iEd.value.replace(/\D/g, "").slice(0, 2); S3.edad = +iEd.value || 0; setV("d3_edad", iEd.value); retiro(); };
+      el.querySelectorAll("[data-ops] button").forEach(function (b) { b.onclick = function () { S3.ap = +b.dataset.v; setV("d3_sim_ap", String(S3.ap)); pinta(); }; });
+      el.querySelectorAll("[data-hoy] button").forEach(function (b) { b.onclick = function () { S3.hoy = +b.dataset.v; setV("d3_hoy", String(S3.hoy)); pinta(); }; });
+      // Si ella escribe arriba su aporte («Tu primer paso» o «Lo que ahorro o invierto»), el simulador lo toma mientras no lo haya movido aquí
+      function refrescar() { if (!toNum(getV("d3_sim_ap"))) { var nb = sumaV("d3_aportes") || toNum(getV("d3_aporte")); if (nb && nb !== S3.ap) S3.ap = nb; } pinta(); }
+      posibilidades(); pinta();
+      refrescar.el = el; VIVOS.push(refrescar);
+      var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (el.isConnected) grafica(); }, 150); });
     },
     juntas: function (el) {
       el.innerHTML = '<div class="juntas"><img src="assets/nv-arbol.png" alt=""><div><b>Por qué en Feminario invertimos juntas</b><p>Sola es fácil dejarlo para después o asustarse cuando el mercado se mueve. Juntas aprendemos a armar un portafolio diversificado, nos acompañamos cuando dan nervios y celebramos cada aporte. Eso es el Club 365.</p><a class="btn secundario chico" target="_blank" rel="noopener" href="' + esc(CFG.CLUB_URL) + '">Conocer el Club 365</a></div></div>';
@@ -683,7 +787,7 @@
       itemsDe("d3_activos").forEach(function (x) { if (!toNum(x.v)) return; var k = x.tj !== undefined && x.tj !== "" ? window.TIPOS_INV[+x.tj] : "Sin tipo"; por[k] = (por[k] || 0) + toNum(x.v); });
       var ks = Object.keys(por).sort(function (a, b) { return por[b] - por[a]; });
       h.camino = getV("d3_camino") === "si" ? "ya invierte" : getV("d3_camino") === "no" ? "nunca ha invertido" : null; h.invertido = inv || null; h.inversion_principal = ks[0] || null; h.concentracion_pct = inv && ks[0] ? Math.round(por[ks[0]] / inv * 100) : null;
-      h.aporte_mensual = aporte || null; h.aporte_pct_del_ingreso = d.ing && aporte ? Math.round(aporte / d.ing * 100) : null;
+      aporte = aporte || toNum(getV("d3_sim_ap")); h.aporte_mensual = aporte || null; h.edad = +getV("d3_edad") || null; h.aporte_pct_del_ingreso = d.ing && aporte ? Math.round(aporte / d.ing * 100) : null;
       h.si_invierte_10_anios_en_portafolio = aporte ? Math.round(crece(0, aporte, (CFG.TASAS || {}).portafolio || 0.11, 10)) : null; h.tasa_portafolio_supuesta_pct = Math.round(((CFG.TASAS || {}).portafolio || 0.11) * 100);
     }
     if (n === 4) h.carta_a_su_yo_de_2027 = String(getV("d4_carta") || "").trim().slice(0, 500) || null;
@@ -938,6 +1042,17 @@
       console.log("[adviento] metas reparadas y análisis de Emi rehecho");
     } catch (e) {}
   }
-  function tras(f) { return function () { repararMetasFantasma(); consultarPanel(f); }; }
+  // REPARACIÓN DÍA 2 (Sofi, 1 dic 2026): el comentario del día 2 hablaba de las metas del día 1 y no de sus deudas. A quien ya lo terminó se le rehace
+  // con el texto nuevo (deudas, abono extra, si le cabe, puerta a invertir), conservando su nota mental. Una sola vez por dispositivo; se guarda en el panel.
+  function repararDia2() {
+    try {
+      if (S.dia2Reparado || !S.listo || !S.listo[2] || !S.emi || !S.emi[2]) return;
+      var i = insightDia(2), r = S.emi[2].r;
+      S.emi[2] = { t: i.t, q: i.q, b: i.b, p: i.p, r: r || "" };
+      S.dia2Reparado = true; guardar(); sincronizar(true);
+      console.log("[adviento] análisis del día 2 rehecho");
+    } catch (e) {}
+  }
+  function tras(f) { return function () { repararMetasFantasma(); repararDia2(); consultarPanel(f); }; }
   window.CAL = { portada: tras(pagPortada), dia: tras(pagDia), resumen: tras(pagResumen) };
 })();
