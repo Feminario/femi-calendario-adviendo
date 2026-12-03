@@ -153,7 +153,6 @@
 
     h = h.slice(0, KPIS_AQUI) + (function () { var h = ""; h += '<div class="kpis"><div class="kpi"><b>' + M.length + "</b><small>Lo empezaron</small></div><div class=\"kpi\"><b>" + M.filter(function (f) { return (f.dias || 0) >= 5; }).length + "</b><small>Terminaron los 5 días</small></div><div class=\"kpi\"><b>" + M.filter(function (f) { return f.customer_id; }).length + "</b><small>Ya están en la base</small></div><div class=\"kpi\"><b>" + M.filter(function (f) { return f.compro; }).length + "</b><small>Compraron</small></div>" +
       // CÓDIGO Y CONFIRMADAS COMO TARJETAS (Sofi, 3 dic 2026)
-      '<div class="kpi"><b>' + esc(datos.codigo || "—") + "</b><small>Código de la llamada" + (datos.codigo_desde && Date.now() < Date.parse(datos.codigo_desde) ? " · desde las " + esc(hora(datos.codigo_desde)) : "") + "</small></div>" +
       '<div class="kpi" title="' + esc(confirmaron.map(function (f) { return f.nombre; }).join(", ")) + '"><b>' + confirmaron.length + "</b><small>Confirmaron en la llamada</small></div></div>"; return h; })() + h.slice(KPIS_AQUI);
     // RIFA
     var enLista = lista ? lista.ids.map(function (id) { return porId[id]; }).filter(Boolean).sort(porNombre) : [];
