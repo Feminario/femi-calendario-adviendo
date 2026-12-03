@@ -116,8 +116,13 @@
       return !/prueba|test/i.test(String(f.nombre || "")) && String(f.email || "").split("@")[0].length > 2 &&
         [1, 2, 3, 4].every(function (d) { return f.listo && f.listo[d]; }) && !f.es_club && f.en_llamada;
     }).map(function (f) { return f.id; });
-    lista = { en: new Date().toISOString(), ids: ids };
+    lista = { en: new Date().toISOString(), ids: ids, enviada: false };
     try { sessionStorage.setItem("adviento_rifa_lista", JSON.stringify(lista)); } catch (e) {}
+    // RIFA EN VIVO (Sofi, 3 dic 2026): la lista se manda al panel y la ruleta la toma sola (cada 10 s)
+    var nombres = ids.map(function (id) { var f = datos.mujeres.filter(function (x) { return x.id === id; })[0]; return f ? f.nombre : ""; }).filter(Boolean);
+    fetch(API, { method: "POST", headers: { "x-clave": clave, "content-type": "application/json" }, body: JSON.stringify({ rifa: nombres }) }).then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) { lista.enviada = true; if (j.rifa_token) datos.rifa_token = j.rifa_token; try { sessionStorage.setItem("adviento_rifa_lista", JSON.stringify(lista)); } catch (e) {} pintar(); } else alert("No se pudo enviar la lista a la ruleta. Vuelve a generarla."); })
+      .catch(function () { alert("No se pudo enviar la lista a la ruleta. Revisa tu internet y vuelve a generarla."); });
   }
   function pintar() {
     var M = datos.mujeres, q = filtro.toLowerCase();
@@ -156,8 +161,8 @@
       '<div class="dias" style="margin-bottom:12px"><button class="bt on" id="generar" type="button"' + (datos.club_ok === false ? " disabled" : "") + '>📋 ' + (lista ? "Volver a generar la lista" : "Generar lista de la rifa") + "</button></div>" +
       (lista ? '<details class="lista-rifa" open><summary>📋 Lista para la rifa: ' + enLista.length + ' mujeres (generada a las ' + esc(hora(lista.en)) + ')</summary>' +
         '<textarea id="txt-rifa" readonly rows="' + Math.min(14, Math.max(4, enLista.length + 1)) + '" style="width:100%;margin:10px 0;padding:12px;border-radius:14px;border:1.5px solid rgba(126,132,174,.3);font:inherit;font-size:14px;box-sizing:border-box">' + esc(enLista.map(function (f) { return f.nombre; }).join("\n")) + '</textarea>' +
-        '<div class="dias"><button class="bt on" id="copiar-rifa" type="button">Copiar lista</button><a class="bt" href="rifa.html" target="_blank" rel="noopener" style="text-decoration:none">Abrir la rifa ↗</a></div>' +
-        '<p class="nota" style="margin-top:8px">Cópiala y pégala en la rifa. Si alguien confirma después, vuelve a generarla.</p></details>' : '<p class="nota" style="margin-bottom:12px">Cuando todas hayan confirmado, toca «Generar lista de la rifa». Hace el cruce con los datos de ese momento y te deja la lista para copiar y pegar en la rifa.</p>') +
+        '<div class="dias"><button class="bt on" id="copiar-rifa" type="button">Copiar lista</button>' + (datos.rifa_token ? '<a class="bt on" href="rifa.html?t=' + esc(datos.rifa_token) + '" target="_blank" rel="noopener" style="text-decoration:none">🎡 Abrir la ruleta ↗</a>' : "") + '</div>' +
+        '<p class="nota" style="margin-top:8px">' + (lista.enviada ? "✅ Enviada a la ruleta: se actualiza sola en unos segundos." : "Enviando a la ruleta…") + ' Si alguien confirma después, vuelve a generarla. Abre la ruleta siempre con este botón: el enlace es secreto, no lo compartas.</p></details>' : '<p class="nota" style="margin-bottom:12px">Cuando todas hayan confirmado, toca «Generar lista de la rifa». Hace el cruce con los datos de ese momento y te deja la lista para copiar y pegar en la rifa.</p>') +
       '<details><summary>Completaron 1 a 4, no son del Club y aún no confirman (' + faltan.length + ')</summary><div style="columns:3 220px;font-size:14px;margin-top:8px">' + faltan.map(function (f) { return "<div>" + esc(f.nombre) + "</div>"; }).join("") + "</div></details>" +
       '<details><summary>Fuera por ser del Club (' + delClub.length + ')</summary><div style="font-size:14px;margin-top:8px">' + delClub.sort(porNombre).map(function (f) { return '<div style="padding:4px 0">' + esc(f.nombre) + ' <span class="nota">· ' + esc(f.es_club) + "</span></div>"; }).join("") + "</div></details>" +
       '<details><summary>Tocaron «Entrar a la sesión» en el calendario (' + M.filter(function (f) { return f.sesion_entro_en; }).length + ')</summary><p class="nota" style="text-align:left;margin-top:6px">Solo de referencia: no cuenta a quien entró por el enlace de WhatsApp.</p></details></section>';
