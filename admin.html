@@ -69,22 +69,28 @@
   function cargar() {
     fetch(API, { headers: { "x-clave": clave }, cache: "no-store" }).then(function (r) {
       if (r.status === 401) { try { sessionStorage.removeItem(CLAVE_KEY); } catch (e) {} entrar("Clave incorrecta."); return null; }
-      return r.json();
+      // si la respuesta no es JSON, se muestra el código y el texto que llegó (para saber exactamente qué falló)
+      return r.text().then(function (t) { try { return JSON.parse(t); } catch (e) { return { ok: false, detalle: "código " + r.status + " · " + t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) }; } });
     }).then(function (j) {
       if (j && j.ok) { datos = j; if (generando) { generando = false; armarLista(); } pintar(); return; }
       // el panel respondió con un error: se dice cuál (si ya había datos, se quedan en pantalla)
       if (j && !datos) entrar("El panel respondió con un error" + (j.detalle ? ": " + j.detalle : "") + ". Intenta de nuevo en un momento.");
-    }).catch(function () { entrar("No pudimos conectar. Revisa tu internet."); });
+    }).catch(function (e) { if (!datos) entrar("No pudimos conectar con el panel (" + String(e && e.message || e).slice(0, 80) + "). Revisa tu internet o inténtalo en un minuto."); });
   }
   function poner(n) {
     fetch(API, { method: "POST", headers: { "x-clave": clave, "content-type": "application/json" }, body: JSON.stringify({ hasta: n }) }).then(function (r) { return r.json(); })
       .then(function (j) { if (j.ok) { datos.hasta = j.hasta; pintar(); } else alert("No se pudo guardar."); }).catch(function () { alert("No se pudo guardar. Revisa tu internet."); });
   }
+  var DETALLE = {};   // detalle de cada una (se pide al abrir «Ver más»)
   function ficha(f) {
     var v = f.v || {}, ing = filas(v.d1_ing), aho = filas(v.d1_ahorros), metas = filas(v.d1_metas), deu = filas(v.d2_deudas), bie = filas(v.d2_bienes), gas = filas(v.d2_gastos), inv = filas(v.d3_activos), apo = filas(v.d3_aportes);
     var h = '<article class="ficha"><div class="cab">' + (f.foto ? '<img src="' + esc(f.foto) + '" alt="">' : '<span class="ini">' + esc((f.nombre || "?").charAt(0).toUpperCase()) + "</span>") + "<div><b>" + esc(f.nombre) + "</b><small>" + (f.dias || 0) + " de 5 días</small>";
     h += '<div class="pasos">' + [1, 2, 3, 4, 5].map(function (n) { return '<i class="' + (f.listo && f.listo[n] ? "ok" : "") + '"></i>'; }).join("") + "</div></div></div>";
-    h += "<details><summary>Ver más</summary><div class=\"d\"><span>Contacto</span><p>" + esc(f.email) + "<br>" + esc(f.whatsapp || "") + "</p><span>Última actividad</span><p>" + esc(cuando(f.actualizado_en)) + "</p>";
+    return h + '<details data-det="' + esc(f.id) + '"><summary>Ver más</summary><div class="d">' + (DETALLE[f.id] ? detalle(Object.assign({}, f, DETALLE[f.id])) : '<p class="nota">Cargando…</p>') + "</div></details></article>";
+  }
+  function detalle(f) {
+    var v = f.v || {}, ing = filas(v.d1_ing), aho = filas(v.d1_ahorros), metas = filas(v.d1_metas), deu = filas(v.d2_deudas), bie = filas(v.d2_bienes), gas = filas(v.d2_gastos), inv = filas(v.d3_activos), apo = filas(v.d3_aportes), h = "";
+    h += "<span>Contacto</span><p>" + esc(f.email) + "<br>" + esc(f.whatsapp || "") + "</p><span>Última actividad</span><p>" + esc(cuando(f.actualizado_en)) + "</p>";
     if (ing.length) h += "<span>Lo que entra cada mes · " + cop(suma(ing)) + "</span>" + lista(ing.map(function (x) { return (x.n || "Ingreso") + ": " + cop(num(x.v)) + " (" + (x.t === "var" ? "variable" : "fijo") + ")"; }));
     if (aho.length) h += "<span>Ahorrado · " + cop(suma(aho)) + "</span>" + lista(aho.map(function (x) { return (x.n || "Ahorro") + ": " + cop(num(x.v)); }));
     if (metas.length) h += "<span>Metas</span>" + lista(metas.map(function (x) { return [x.c, x.n].filter(Boolean).join(" · ") + (num(x.a) ? " — " + cop(num(x.a)) : "") + (x.b ? " para " + fecha(x.b) : ""); }));
@@ -98,11 +104,11 @@
     if (v.d4_carta) h += "<span>Carta a su yo de 2027</span><p>" + esc(v.d4_carta) + "</p>";
     if (v.d5_carta) h += "<span>Carta de gratitud (para " + esc(v.d5_para || "una mujer que admira") + ")</span><p>" + esc(v.d5_carta) + "</p>";
     if (f.insights && f.insights.dias) { var ks = Object.keys(f.insights.dias).sort(); if (ks.length) h += "<span>Emi y sus respuestas</span>" + ks.map(function (k) { var e = f.insights.dias[k]; return '<p><b>Día ' + k + "</b><br>" + esc(e.texto || "") + (e.pregunta ? "<br><i>" + esc(e.pregunta) + "</i>" : "") + (e.respuesta ? "<br><b>Su nota mental:</b> " + esc(e.respuesta) : "") + "</p>"; }).join(""); }
-    return h + "</div></details></article>";
+    return h;
   }
   function csv() {
     var filasCsv = [["Nombre", "Correo", "WhatsApp", "Días completados", "Ingresos al mes", "Ahorrado", "Deudas", "Gastos al mes", "Invertido", "Es del Club", "Confirmó en la llamada", "Última actividad"]];
-    datos.mujeres.forEach(function (f) { var v = f.v || {}; filasCsv.push([f.nombre, f.email, f.whatsapp, f.dias || 0, suma(filas(v.d1_ing)), suma(filas(v.d1_ahorros)), suma(filas(v.d2_deudas)), suma(filas(v.d2_gastos)), suma(filas(v.d3_activos)), f.es_club || "", f.en_llamada || "", f.actualizado_en]); });
+    datos.mujeres.forEach(function (f) { var u = f.sumas || {}; filasCsv.push([f.nombre, f.email, f.whatsapp, f.dias || 0, u.ing || 0, u.aho || 0, u.deu || 0, u.gas || 0, u.inv || 0, f.es_club || "", f.en_llamada || "", f.actualizado_en]); });
     var t = filasCsv.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv;charset=utf-8" })); a.download = "adviento-feminario.csv"; a.click();
   }
@@ -178,6 +184,14 @@
     app.querySelector("#generar").onclick = function () { this.disabled = true; this.textContent = "Generando…"; generando = true; cargar(); };
     app.querySelector("#sal").onclick = function () { try { sessionStorage.removeItem(CLAVE_KEY); } catch (e) {} clave = ""; entrar(""); };
     app.querySelectorAll("[data-d]").forEach(function (b) { b.onclick = function () { b.disabled = true; var v = b.getAttribute("data-d"); poner(v === "auto" ? null : +v); }; });
+    app.querySelectorAll("[data-det]").forEach(function (d) {
+      d.addEventListener("toggle", function () {
+        var id = d.getAttribute("data-det"); if (!d.open || DETALLE[id]) return;
+        fetch(API + "?id=" + encodeURIComponent(id), { headers: { "x-clave": clave }, cache: "no-store" }).then(function (r) { return r.json(); })
+          .then(function (j) { var f = datos.mujeres.filter(function (x) { return x.id === id; })[0]; if (j && j.ok && f) { DETALLE[id] = j.mujer; d.querySelector(".d").innerHTML = detalle(Object.assign({}, f, j.mujer)); } else d.querySelector(".d").innerHTML = '<p class="nota">No se pudo cargar.</p>'; })
+          .catch(function () { d.querySelector(".d").innerHTML = '<p class="nota">No se pudo cargar. Revisa tu internet.</p>'; });
+      });
+    });
     var q2 = app.querySelector("#q"); q2.oninput = function () { filtro = q2.value; var pos = q2.selectionStart; pintar(); var n2 = app.querySelector("#q"); n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) {} };
   }
   if (clave) cargar(); else entrar("");
