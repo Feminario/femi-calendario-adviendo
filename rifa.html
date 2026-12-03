@@ -87,7 +87,7 @@
   <img src="assets/xm-regalo.png" alt="">
   <h2>Participantes de la rifa</h2>
   <p class="suave">Pega la lista del admin (botón «Generar lista de la rifa» → «Copiar lista»). Un nombre por línea.</p>
-  <textarea id="txt" placeholder="Ana Pérez&#10;Laura Gómez&#10;…"></textarea>
+  <textarea id="txt"></textarea>
   <button class="btn" id="guardar" type="button">Guardar y empezar</button>
 </div></div>
 
@@ -99,8 +99,7 @@
   // LISTA EN VIVO (Sofi, 3 dic 2026): con ?t=<enlace secreto> (botón «Abrir la ruleta» del admin) la lista llega sola del panel cada 10 s
   var TOKEN = (location.search.match(/[?&]t=([a-z0-9]{24,64})/) || [])[1] || "", API_RIFA = "https://femi-panel.vercel.app/api/adviento/rifa", pendiente = false;
   var KEY = DEMO ? "feminario_rifa_demo" : TOKEN ? "feminario_rifa_vivo" : "feminario_rifa_navidad_2026", ALM = DEMO ? sessionStorage : localStorage;
-  var FALSOS = ["Valentina Restrepo", "Mariana Gómez", "Laura Castillo", "Daniela Ospina", "Camila Herrera", "Juliana Vargas", "Sara Montoya", "Natalia Rincón", "Paula Andrea Mejía", "Isabela Cárdenas", "Manuela Torres", "Catalina Ruiz"];
-  var st = (function () { try { return JSON.parse(ALM.getItem(KEY)) || null; } catch (e) { return null; } })() || { nombres: DEMO ? FALSOS.slice() : [], ganadoras: [] };
+  var st = (function () { try { return JSON.parse(ALM.getItem(KEY)) || null; } catch (e) { return null; } })() || { nombres: [], ganadoras: [] };
   st.ganadoras = st.ganadoras || []; st.extra = st.extra || [];   // extra: las que se agregaron a mano
   var $ = function (id) { return document.getElementById(id); };
   var cv = $("rueda"), ctx = cv.getContext("2d"), girando = false, giro = 0, enRueda = [];
@@ -215,7 +214,6 @@
     };
     traer(); setInterval(traer, 10000);
   }
-  if (DEMO) { var tag = document.createElement("div"); tag.textContent = "DEMO · nombres de ejemplo"; tag.style.cssText = "position:fixed;left:14px;top:12px;z-index:6;background:var(--naranja);color:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;padding:6px 12px;border-radius:999px"; document.body.appendChild(tag); }
   dibujar();
   // la fuente de la marca llega después: se vuelve a dibujar con ella
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(dibujar);
