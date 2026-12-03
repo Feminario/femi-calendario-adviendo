@@ -353,6 +353,40 @@
       // ASISTENCIA (Sofi, 3 dic 2026): al tocar «Entrar a la sesión» queda la hora en el panel (la rifa del admin usa esto)
       var bt = el.querySelector("[data-entrar-sesion]");
       if (bt) bt.addEventListener("click", function () { if (!S.sesionEntro) { S.sesionEntro = new Date().toISOString(); guardar(); } sincronizar(true); });
+      // CÓDIGO DE LA LLAMADA (Sofi, 3 dic 2026): en un momento de la sesión se muestra un código de 4 números en pantalla. Ella lo escribe aquí
+      // y queda confirmada con SU registro (no depende del nombre que tenga en Meet). El admin la ve llegar en vivo.
+      // La casilla aparece desde la hora de inicio de la sesión (6:00 p. m.); si abrió la página antes, aparece sola a esa hora.
+      var inicioMs = Date.parse(String(se.inicio || "").replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z"));
+      var falta = isFinite(inicioMs) && !PREVIEW ? inicioMs - Date.now() : 0;
+      if (falta > 0) { if (falta < 12 * 3600e3) setTimeout(function () { if (document.body.contains(el)) CUSTOM.sesion(el); }, falta + 1000); }
+      else if (!DEMO && CFG.API) {
+        var cx = document.createElement("div"); cx.className = "codigo-llamada"; el.querySelector(".sesion > div").appendChild(cx);
+        var pinta = function (msg, mal) {
+          if (S.enLlamada) { cx.innerHTML = '<p class="cl-ok">💜 ¡Listo! Quedaste confirmada en la llamada.</p>'; return; }
+          cx.innerHTML = '<p class="cl-tit">¿Ya estás en la llamada?</p><p class="cl-txt">Escribe aquí el código de 4 números que te damos en la llamada.</p>' +
+            '<div class="cl-fila"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="Código de la llamada"><button class="btn chico" type="button">Confirmar</button></div>' +
+            '<p class="cl-msg' + (mal ? " mal" : "") + '">' + esc(msg || "") + "</p>";
+          var inp = cx.querySelector("input"), b = cx.querySelector("button");
+          inp.oninput = function () { inp.value = inp.value.replace(/\D/g, "").slice(0, 4); };
+          inp.onkeydown = function (e) { if (e.key === "Enter") b.click(); };
+          b.onclick = function () { enviar(inp.value, b, 0); };
+        };
+        var MSG = { cerrado: "El código todavía no está activo. Espera a que te lo demos en la llamada.", codigo: "Ese código no es. Revísalo e inténtalo otra vez.", intentos: "Hiciste muchos intentos. Escríbenos por WhatsApp y te ayudamos.", red: "No pudimos conectar. Revisa tu internet e inténtalo otra vez." };
+        var enviar = function (cod, b, intento) {
+          if (!/^\d{4}$/.test(cod)) { pinta("Escribe los 4 números del código.", true); return; }
+          if (!S.id || !S.email || !S.permiso) { pinta("Para confirmar, primero completa tu registro en el calendario (con permiso para guardar tu progreso).", true); return; }
+          b.disabled = true; b.textContent = "Confirmando…";
+          fetch(CFG.API + "/asistencia", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: S.id, codigo: cod }) })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              if (j && j.ok) { S.enLlamada = new Date().toISOString(); try { ALM.setItem(KEY, JSON.stringify(S)); } catch (e) {} pinta(); confeti({ n: 160 }); return; }
+              // Si su registro aún no llegó al panel, se envía y se reintenta una vez
+              if (j && j.error === "registro" && intento < 1) { sincronizar(true); setTimeout(function () { enviar(cod, b, intento + 1); }, 2500); return; }
+              pinta(j && j.error === "registro" ? "No encontramos tu registro. Recarga la página e inténtalo otra vez." : MSG[j && j.error] || MSG.red, true);
+            }).catch(function () { pinta(MSG.red, true); });
+        };
+        pinta();
+      }
     },
     // 50/30/20 de su mes normal (día 1)
     regla503020: function (el) {

@@ -34,6 +34,10 @@
   .d ul{ margin:2px 0 0; padding-left:18px; } .d p{ margin:2px 0 0; white-space:pre-wrap; }
   .login{ max-width:380px; margin:12vh auto 0; text-align:center; } .login img{ width:170px; margin-bottom:12px; } .login input{ width:100%; padding:14px 16px; border-radius:16px; border:1.5px solid rgba(126,132,174,.3); font:inherit; font-size:16px; margin:12px 0; box-sizing:border-box; }
   .err{ color:var(--alerta); font-weight:600; min-height:20px; font-size:13.5px; }
+  .codigo-grande{ font-family:'MuseoModerno',sans-serif; font-weight:800; font-size:96px; letter-spacing:.18em; color:var(--morado-oscuro); text-align:center; line-height:1.1; margin:6px 0; }
+  .cruce{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:6px 0 14px; } .cruce div{ background:rgba(194,203,255,.25); border-radius:16px; padding:10px; text-align:center; font-size:13px; }
+  .cruce b{ display:block; font-family:'MuseoModerno',sans-serif; font-size:26px; color:var(--morado-oscuro); } .cruce .fin{ background:var(--morado); color:#fff; } .cruce .fin b{ color:#fff; }
+  .ganadora{ background:linear-gradient(160deg,#F9E1FF,#C2CBFF); border-radius:20px; padding:16px; text-align:center; margin-bottom:12px; } .ganadora b{ display:block; font-family:'MuseoModerno',sans-serif; font-size:34px; color:var(--morado-oscuro); }
   @media(max-width:560px){ .barra-f{ grid-template-columns:1fr 54px; } .barra-f .pista{ grid-column:1 / -1; order:3; } }
 </style>
 </head><body>
@@ -66,7 +70,7 @@
     fetch(API, { headers: { "x-clave": clave }, cache: "no-store" }).then(function (r) {
       if (r.status === 401) { try { sessionStorage.removeItem(CLAVE_KEY); } catch (e) {} entrar("Clave incorrecta."); return null; }
       return r.json();
-    }).then(function (j) { if (j && j.ok) { datos = j; pintar(); } }).catch(function () { entrar("No pudimos conectar. Revisa tu internet."); });
+    }).then(function (j) { if (j && j.ok) { datos = j; if (generando) { generando = false; armarLista(); } pintar(); } }).catch(function () { entrar("No pudimos conectar. Revisa tu internet."); });
   }
   function poner(n) {
     fetch(API, { method: "POST", headers: { "x-clave": clave, "content-type": "application/json" }, body: JSON.stringify({ hasta: n }) }).then(function (r) { return r.json(); })
@@ -93,15 +97,24 @@
     return h + "</div></details></article>";
   }
   function csv() {
-    var filasCsv = [["Nombre", "Correo", "WhatsApp", "Días completados", "Ingresos al mes", "Ahorrado", "Deudas", "Gastos al mes", "Invertido", "Última actividad"]];
-    datos.mujeres.forEach(function (f) { var v = f.v || {}; filasCsv.push([f.nombre, f.email, f.whatsapp, f.dias || 0, suma(filas(v.d1_ing)), suma(filas(v.d1_ahorros)), suma(filas(v.d2_deudas)), suma(filas(v.d2_gastos)), suma(filas(v.d3_activos)), f.actualizado_en]); });
+    var filasCsv = [["Nombre", "Correo", "WhatsApp", "Días completados", "Ingresos al mes", "Ahorrado", "Deudas", "Gastos al mes", "Invertido", "Es del Club", "Confirmó en la llamada", "Última actividad"]];
+    datos.mujeres.forEach(function (f) { var v = f.v || {}; filasCsv.push([f.nombre, f.email, f.whatsapp, f.dias || 0, suma(filas(v.d1_ing)), suma(filas(v.d1_ahorros)), suma(filas(v.d2_deudas)), suma(filas(v.d2_gastos)), suma(filas(v.d3_activos)), f.es_club || "", f.en_llamada || "", f.actualizado_en]); });
     var t = filasCsv.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"'; }).join(","); }).join("\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + t], { type: "text/csv;charset=utf-8" })); a.download = "adviento-feminario.csv"; a.click();
   }
-  var soloSesion = null;
-  // durante la sesión, el admin se refresca solo para ver quién va entrando
-  setInterval(function () { if (clave && datos && !document.hidden && !(document.activeElement && document.activeElement.id === "q")) cargar(); }, 20000);
-  var ganadoras = (function () { try { return JSON.parse(sessionStorage.getItem("adviento_ganadoras") || "[]"); } catch (e) { return []; } })();
+  // durante la sesión, el admin se refresca solo para ver quién va entrando: cada 5 s mientras el código está abierto, si no cada 20 s
+  var ultimoRefresco = 0;
+  setInterval(function () { if (clave && datos && !document.hidden && !(document.activeElement && document.activeElement.id === "q") && Date.now() - ultimoRefresco >= (datos.codigo ? 5000 : 20000)) { ultimoRefresco = Date.now(); cargar(); } }, 1000);
+  // LISTA DE LA RIFA CON BOTÓN (Sofi, 3 dic 2026): el cruce se hace al tocar «Generar lista» y queda fija para sortear
+  var lista = (function () { try { return JSON.parse(sessionStorage.getItem("adviento_rifa_lista") || "null"); } catch (e) { return null; } })(), generando = false;
+  function armarLista() {
+    var ids = datos.mujeres.filter(function (f) {
+      return !/prueba|test/i.test(String(f.nombre || "")) && String(f.email || "").split("@")[0].length > 2 &&
+        [1, 2, 3, 4].every(function (d) { return f.listo && f.listo[d]; }) && !f.es_club && f.en_llamada;
+    }).map(function (f) { return f.id; });
+    lista = { en: new Date().toISOString(), ids: ids };
+    try { sessionStorage.setItem("adviento_rifa_lista", JSON.stringify(lista)); } catch (e) {}
+  }
   function pintar() {
     var M = datos.mujeres, q = filtro.toLowerCase();
     var vis = M.filter(function (f) { return !q || (String(f.nombre) + " " + f.email + " " + (f.whatsapp || "")).toLowerCase().indexOf(q) > -1; });
@@ -115,35 +128,44 @@
     for (var n = 1; n <= 5; n++) h += '<button class="bt' + (datos.hasta !== null && n <= datos.hasta ? " on" : "") + '" data-d="' + n + '" type="button">' + (datos.hasta !== null && n <= datos.hasta ? "🔓" : "🔒") + " Día " + n + "</button>";
     h += '<button class="bt" data-d="0" type="button">Cerrar todo</button><button class="bt" data-d="auto" type="button">Automático por fecha</button></div>';
     h += '<p class="ahora">' + (datos.hasta === null ? "Ahora: automático (cada día se abre en su fecha, del 30 de noviembre al 4 de diciembre)." : datos.hasta === 0 ? "Ahora: cerrado." : "Ahora: abiertos del día 1 al " + datos.hasta + ".") + "</p></section>";
-    // RIFA DE LA SESIÓN (Sofi, 3 dic 2026): solo participan las que completaron los días 1, 2, 3 y 4 (sin pruebas)
-    var aptas = M.filter(function (f) { return [1, 2, 3, 4].every(function (d) { return f.listo && f.listo[d]; }) && !/prueba|test/i.test(String(f.nombre || "")) && String(f.email || "").split("@")[0].length > 2; })
-      .sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
-    // ASISTENCIA EN VIVO (Sofi, 3 dic 2026): quienes tocaron «Entrar a la sesión» en su calendario. Con la casilla, la rifa es solo entre ellas.
-    var entraron = M.filter(function (f) { return f.sesion_entro_en; }).sort(function (a, b) { return String(b.sesion_entro_en).localeCompare(String(a.sesion_entro_en)); });
-    if (soloSesion === null) soloSesion = false;   // muchas entran por el enlace de WhatsApp, no por el calendario: la rifa es entre todas las de 4 días
-    if (soloSesion) aptas = aptas.filter(function (f) { return f.sesion_entro_en; });
-    h += '<section class="caja"><h2>🟢 Entraron a la sesión (' + entraron.length + ')</h2><p class="nota" style="margin-bottom:10px">Se actualiza sola cada 20 segundos. Solo cuenta a quien entró desde su calendario (no a quien entró por el enlace de WhatsApp).</p><div style="columns:3 220px;font-size:14px">' +
-      entraron.map(function (f) { return "<div>" + esc(f.nombre) + ' <span class="nota">' + new Date(f.sesion_entro_en).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }) + "</span></div>"; }).join("") + "</div></section>";
-    h += '<section class="caja"><h2>🎁 Rifa: completaron los días 1 a 4' + (soloSesion ? " y entraron a la sesión" : "") + ' (' + aptas.length + ')</h2><label class="nota" style="display:block;margin-bottom:10px"><input type="checkbox" id="solo-sesion"' + (soloSesion ? " checked" : "") + '> Solo las que entraron a la sesión</label><p class="nota" style="margin-bottom:10px">«Sortear» escoge una al azar; puedes sortear varias veces (no repite ganadora).</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="bt" id="sortear">🎁 Sortear</button><button class="bt" id="copiar-rifa">Copiar lista de nombres</button></div>' +
-      '<div id="ganadoras" style="font-family:\'MuseoModerno\',sans-serif;font-size:22px;margin-bottom:10px">' + ganadoras.map(function (g, i) { return "🏆 " + (i + 1) + ". " + esc(g); }).join("<br>") + "</div>" +
-      '<div style="columns:3 220px;font-size:14px">' + aptas.map(function (f) { return "<div>" + esc(f.nombre) + "</div>"; }).join("") + "</div></section>";
+    // RIFA DE LA SESIÓN (Sofi, 3 dic 2026). Cruce: completaron los días 1 a 4 → NO son del Club (ni compraron esta semana) → confirmaron con el código de la llamada
+    var reales = M.filter(function (f) { return !/prueba|test/i.test(String(f.nombre || "")) && String(f.email || "").split("@")[0].length > 2; });
+    var cuatro = reales.filter(function (f) { return [1, 2, 3, 4].every(function (d) { return f.listo && f.listo[d]; }); });
+    var delClub = cuatro.filter(function (f) { return f.es_club; }), noClub = cuatro.filter(function (f) { return !f.es_club; });
+    var porNombre = function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); };
+    var aptas = noClub.filter(function (f) { return f.en_llamada; }).sort(porNombre), faltan = noClub.filter(function (f) { return !f.en_llamada; }).sort(porNombre);
+    var confirmaron = M.filter(function (f) { return f.en_llamada; }).sort(function (a, b) { return String(b.en_llamada).localeCompare(String(a.en_llamada)); });
+    var hora = function (iso) { return new Date(iso).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }); };
+    var porId = {}; M.forEach(function (f) { porId[f.id] = f; });
+
+    // CÓDIGO DE LA LLAMADA (Sofi, 3 dic 2026): fijo, lo define el equipo (7246) y se activa a las 6:00 p. m. Aquí solo se muestra para pasárselo a ellas.
+    var activo = datos.codigo && (!datos.codigo_desde || Date.now() >= Date.parse(datos.codigo_desde));
+    h += '<section class="caja"><h2>🔢 Código de la llamada</h2>';
+    if (datos.codigo) h += '<div class="codigo-grande">' + esc(datos.codigo) + '</div><p class="nota" style="margin-bottom:6px">' + (activo ? "Activo. " : "Se activa a las " + esc(hora(datos.codigo_desde)) + " · ") + 'Pásaselo en la llamada (dilo o escríbelo en el chat de Meet). Ellas lo escriben en su calendario, en el bloque de la sesión. La lista de abajo se actualiza cada 5 segundos.</p>';
+    else h += '<p class="nota">No hay código configurado.</p>';
+    h += '<h2 style="margin-top:18px">💜 Confirmaron en la llamada (' + confirmaron.length + ')</h2>' + (confirmaron.length ? '<div style="columns:3 220px;font-size:14px">' + confirmaron.map(function (f) { return "<div>" + esc(f.nombre) + ' <span class="nota">' + hora(f.en_llamada) + (f.es_club ? " · Club" : "") + "</span></div>"; }).join("") + "</div>" : '<p class="nota">Todavía nadie.</p>') + "</section>";
+
+    // RIFA
+    var enLista = lista ? lista.ids.map(function (id) { return porId[id]; }).filter(Boolean).sort(porNombre) : [];
+    h += '<section class="caja"><h2>🎁 Lista para la rifa</h2><div class="cruce"><div><b>' + cuatro.length + '</b>completaron los días 1 a 4</div><div><b>−' + delClub.length + '</b>ya son del Club</div><div><b>' + noClub.length + '</b>no son del Club</div><div class="fin"><b>' + aptas.length + '</b>confirmaron en la llamada: pueden participar</div></div>' +
+      '<div class="dias" style="margin-bottom:12px"><button class="bt on" id="generar" type="button">📋 ' + (lista ? "Volver a generar la lista" : "Generar lista de la rifa") + "</button></div>" +
+      (lista ? '<details class="lista-rifa" open><summary>📋 Lista para la rifa: ' + enLista.length + ' mujeres (generada a las ' + esc(hora(lista.en)) + ')</summary>' +
+        '<textarea id="txt-rifa" readonly rows="' + Math.min(14, Math.max(4, enLista.length + 1)) + '" style="width:100%;margin:10px 0;padding:12px;border-radius:14px;border:1.5px solid rgba(126,132,174,.3);font:inherit;font-size:14px;box-sizing:border-box">' + esc(enLista.map(function (f) { return f.nombre; }).join("\n")) + '</textarea>' +
+        '<div class="dias"><button class="bt on" id="copiar-rifa" type="button">Copiar lista</button><a class="bt" href="rifa.html" target="_blank" rel="noopener" style="text-decoration:none">Abrir la rifa ↗</a></div>' +
+        '<p class="nota" style="margin-top:8px">Cópiala y pégala en la rifa. Si alguien confirma después, vuelve a generarla.</p></details>' : '<p class="nota" style="margin-bottom:12px">Cuando todas hayan confirmado, toca «Generar lista de la rifa». Hace el cruce con los datos de ese momento y te deja la lista para copiar y pegar en la rifa.</p>') +
+      '<details><summary>Completaron 1 a 4, no son del Club y aún no confirman (' + faltan.length + ')</summary><div style="columns:3 220px;font-size:14px;margin-top:8px">' + faltan.map(function (f) { return "<div>" + esc(f.nombre) + "</div>"; }).join("") + "</div></details>" +
+      '<details><summary>Fuera por ser del Club (' + delClub.length + ')</summary><div style="font-size:14px;margin-top:8px">' + delClub.sort(porNombre).map(function (f) { return '<div style="padding:4px 0">' + esc(f.nombre) + ' <span class="nota">· ' + esc(f.es_club) + "</span></div>"; }).join("") + "</div></details>" +
+      '<details><summary>Tocaron «Entrar a la sesión» en el calendario (' + M.filter(function (f) { return f.sesion_entro_en; }).length + ')</summary><p class="nota" style="text-align:left;margin-top:6px">Solo de referencia: no cuenta a quien entró por el enlace de WhatsApp.</p></details></section>';
     h += '<section class="caja"><h2>Cuántas completaron cada día</h2>' + porDia.map(function (c, i) { var p = M.length ? Math.round(c / M.length * 100) : 0; return '<div class="barra-f"><span>Día ' + (i + 1) + " · " + esc(DIAS[i]) + '</span><div class="pista"><i style="width:' + p + '%"></i></div><b>' + c + " · " + p + " %</b></div>"; }).join("") + "</section>";
     h += '<section class="caja"><h2>Ellas</h2><input class="buscar" id="q" type="search" placeholder="Buscar por nombre, correo o WhatsApp" value="' + esc(filtro) + '">' + (vis.length ? '<div class="rejilla">' + vis.map(ficha).join("") + "</div>" : '<p class="nota">' + (M.length ? "Nadie coincide con esa búsqueda." : "Todavía nadie ha empezado el calendario.") + "</p>") + "</section>";
     app.innerHTML = '<div style="max-width:1100px;margin:0 auto">' + h + "</div>";
     app.querySelector("#rec").onclick = cargar; app.querySelector("#csv").onclick = csv;
-    app.querySelector("#solo-sesion").onchange = function () { soloSesion = this.checked; pintar(); };
-    app.querySelector("#sortear").onclick = function () {
-      var libres = aptas.filter(function (f) { return ganadoras.indexOf(String(f.nombre)) < 0; });
-      if (!libres.length) return;
-      var g = String(libres[Math.floor(Math.random() * libres.length)].nombre); ganadoras.push(g);
-      try { sessionStorage.setItem("adviento_ganadoras", JSON.stringify(ganadoras)); } catch (e) {}
-      pintar();
-    };
-    app.querySelector("#copiar-rifa").onclick = function () {
-      var t = aptas.map(function (f) { return f.nombre; }).join("\n"), b = this;
+    var cr = app.querySelector("#copiar-rifa");
+    if (cr) cr.onclick = function () {
+      var t = enLista.map(function (f) { return f.nombre; }).join("\n"), b = this;
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "Copiada ✓"; }, function () { window.prompt("Copia la lista:", t); });
     };
+    app.querySelector("#generar").onclick = function () { this.disabled = true; this.textContent = "Generando…"; generando = true; cargar(); };
     app.querySelector("#sal").onclick = function () { try { sessionStorage.removeItem(CLAVE_KEY); } catch (e) {} clave = ""; entrar(""); };
     app.querySelectorAll("[data-d]").forEach(function (b) { b.onclick = function () { b.disabled = true; var v = b.getAttribute("data-d"); poner(v === "auto" ? null : +v); }; });
     var q2 = app.querySelector("#q"); q2.oninput = function () { filtro = q2.value; var pos = q2.selectionStart; pintar(); var n2 = app.querySelector("#q"); n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) {} };

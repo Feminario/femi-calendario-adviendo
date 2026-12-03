@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Rifa navideña · Feminario</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=MuseoModerno:wght@600;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/marca.css">
+<!-- RIFA NAVIDEÑA (Sofi, 3 dic 2026): página para proyectar en la llamada, sin clave. La lista se pega aquí (sale del admin: «Generar lista de la rifa»)
+     y vive solo en este navegador; no se envía a ningún lado. El sorteo es al azar (crypto.getRandomValues) y no repite ganadora. -->
+<style>
+  :root{ --rojo:#C8323C; }
+  body{ min-height:100vh; overflow:hidden; background:radial-gradient(900px 600px at 62% 30%,#fff 0%,#F8F7F2 55%,#F3EEF6 100%); }   /* crema del calendario */
+  .nieve{ position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .nieve i{ position:absolute; top:-30px; border-radius:50%; background:var(--c,#fff); box-shadow:0 0 6px rgba(126,132,174,.3); animation:cae linear infinite; }
+  .nieve img{ position:absolute; top:-60px; animation:cae linear infinite; opacity:.85; }
+  @keyframes cae{ to{ transform:translateY(112vh) rotate(360deg); } }
+  /* Ilustraciones del calendario (mujeres con gorro navideño) flotando como en la portada */
+  .ilu{ position:fixed; z-index:1; pointer-events:none; filter:drop-shadow(0 12px 22px rgba(76,79,104,.14)); animation:flota 5s ease-in-out infinite; }
+  .ilu.a{ left:1vw; bottom:1vh; height:30vh; z-index:3; } .ilu.b{ right:1.5vw; bottom:2vh; height:58vh; animation-delay:-1.6s; } .ilu.c{ right:19vw; top:12vh; height:14vh; animation-delay:-3s; opacity:.95; }
+  body.celebra .ilu{ animation:salta .9s cubic-bezier(.2,1.5,.4,1) 3, flota 5s ease-in-out 2.7s infinite; }
+  @keyframes flota{ 0%,100%{ transform:translateY(0) rotate(0) } 50%{ transform:translateY(-10px) rotate(1.5deg) } }
+  @keyframes salta{ 0%,100%{ transform:none } 40%{ transform:translateY(-28px) rotate(-3deg) } }
+  .escena{ position:relative; z-index:2; height:100vh; display:grid; grid-template-columns:minmax(240px,34vw) 1fr; gap:3vw; align-items:center; padding:3vh 20vw 3vh 4vw; box-sizing:border-box; }
+  .foto{ background:#fff; padding:14px 14px 18px; border-radius:26px; box-shadow:0 24px 60px rgba(76,79,104,.22); transform:rotate(-3deg); max-width:34vw; border:4px solid var(--periwinkle); justify-self:end; position:relative; }
+  .foto img{ display:block; width:100%; max-height:80vh; object-fit:contain; border-radius:12px; }
+  .foto::after{ content:""; position:absolute; top:-26px; right:-22px; width:80px; height:80px; background:url(assets/forma-estrella-naranja.png) center/contain no-repeat; transform:rotate(14deg); }
+  .centro{ text-align:center; display:flex; flex-direction:column; align-items:center; }
+  .logo{ width:min(220px,22vw); margin-bottom:1vh; }
+  h1{ margin:0; font-weight:800; color:var(--morado-oscuro); font-size:clamp(30px,4.2vw,64px); line-height:1.05; }
+  h1 span{ color:var(--rojo); }
+  .premio{ margin:1vh 0 2vh; font-weight:700; color:var(--morado); font-size:clamp(15px,1.5vw,22px); }
+  .regalo{ position:relative; width:clamp(160px,17vw,260px); aspect-ratio:299/360; cursor:pointer; transition:width .6s; }
+  .regalo.chico{ width:clamp(80px,7vw,120px); }
+  .regalo img{ position:absolute; inset:0; width:100%; height:100%; transition:transform .9s cubic-bezier(.2,1.4,.4,1), opacity .9s; }
+  .regalo.tiembla{ animation:tiembla .35s ease-in-out infinite; }
+  @keyframes tiembla{ 0%,100%{ transform:rotate(0) } 25%{ transform:rotate(-5deg) translateY(-3px) } 75%{ transform:rotate(5deg) translateY(-3px) } }
+  .regalo.abierto .tapa{ transform:translate(40%,-75%) rotate(28deg); opacity:0; }
+  .regalo .brillo{ position:absolute; left:50%; top:45%; width:10px; height:10px; border-radius:50%; background:#fff; box-shadow:0 0 60px 40px rgba(247,193,117,.9); opacity:0; transform:translate(-50%,-50%); transition:opacity .6s; }
+  .regalo.abierto .brillo{ opacity:1; }
+  .ruleta{ margin-top:2vh; min-height:clamp(56px,7vw,110px); display:flex; align-items:center; justify-content:center; font-family:'MuseoModerno',sans-serif; font-weight:800; color:var(--morado-oscuro); font-size:clamp(30px,4.6vw,76px); line-height:1.05; max-width:52vw; }
+  .ruleta.girando{ color:var(--morado); filter:blur(.4px); }
+  .ganadora{ display:none; flex-direction:column; align-items:center; animation:entra .8s cubic-bezier(.2,1.5,.4,1); }
+  .ganadora.ver{ display:flex; }
+  @keyframes entra{ from{ transform:scale(.4); opacity:0 } to{ transform:scale(1); opacity:1 } }
+  .ganadora b{ font-family:'MuseoModerno',sans-serif; }
+  .ganadora small{ font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--rojo); font-size:clamp(14px,1.4vw,20px); }
+  .ganadora b{ font-family:'MuseoModerno',sans-serif; font-weight:800; color:var(--morado-oscuro); font-size:clamp(34px,4.8vw,86px); line-height:1.08; margin:.6vh 0; background:#fff; padding:1.2vh 2.6vw; max-width:52vw; word-break:normal; overflow-wrap:normal; hyphens:none; border-radius:30px; box-shadow:0 20px 50px rgba(76,79,104,.2); border:4px dashed var(--morado); }
+  .ganadora p{ margin:1vh 0 0; color:var(--morado-oscuro); font-weight:600; font-size:clamp(14px,1.4vw,20px); }
+  .acciones{ display:flex; gap:12px; margin-top:2.4vh; flex-wrap:wrap; justify-content:center; }
+  .bt{ border:0; border-radius:999px; padding:16px 30px; font:inherit; font-weight:800; font-size:clamp(15px,1.4vw,20px); cursor:pointer; background:var(--rojo); color:#fff; box-shadow:0 12px 26px rgba(200,50,60,.35); transition:transform .15s; }
+  .bt:hover{ transform:translateY(-2px); } .bt:disabled{ opacity:.5; cursor:default; transform:none; }
+  .bt.sec{ background:#fff; color:var(--morado-oscuro); box-shadow:0 8px 20px rgba(76,79,104,.15); }
+  .cuenta{ margin-top:1.4vh; color:var(--morado); font-weight:700; font-size:clamp(13px,1.1vw,16px); }
+  .historial{ margin-top:.6vh; color:var(--morado-suave); font-size:clamp(12px,1vw,15px); max-width:50vw; }
+  .esquina{ position:fixed; right:14px; top:12px; z-index:5; display:flex; gap:8px; opacity:.35; transition:opacity .2s; }
+  .esquina:hover{ opacity:1; }
+  .esquina button{ border:0; background:#fff; border-radius:999px; padding:8px 14px; font:inherit; font-size:13px; font-weight:700; color:var(--morado-oscuro); cursor:pointer; box-shadow:0 4px 12px rgba(76,79,104,.15); }
+  .modal{ position:fixed; inset:0; z-index:10; background:rgba(76,79,104,.45); display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal.ver{ display:flex; }
+  .modal .card{ width:min(560px,100%); text-align:center; background:#fff; }
+  .modal img{ width:90px; } .modal textarea{ width:100%; min-height:260px; margin:12px 0; box-sizing:border-box; font-size:15px; }
+  @media (max-width:820px){ body{ overflow:auto; } .escena{ grid-template-columns:1fr; height:auto; padding:20px; } .foto{ justify-self:center; max-width:80vw; } .ruleta,.historial{ max-width:90vw; } .ilu{ display:none; } .escena{ padding:20px; } }
+</style>
+</head><body>
+<div class="nieve" id="nieve" aria-hidden="true"></div>
+<img class="ilu a" src="assets/nav-arbolito.png" alt="" aria-hidden="true"><img class="ilu b" src="assets/nav-dinero-poder.png" alt="" aria-hidden="true"><img class="ilu c" src="assets/xm-arbol.png" alt="" aria-hidden="true">
+
+<main class="escena">
+  <figure class="foto" style="margin:0"><img src="assets/rifa-andre-tina.jpg" alt="Andre y Tina con gorros de Navidad: ¡Hoy será la rifa de un cupo al Club 365!"></figure>
+  <section class="centro">
+    <img class="logo" src="assets/logo-feminario.png" alt="Feminario">
+    <h1>Rifa <span>navideña</span> 🎄</h1>
+    <div class="premio">Un cupo al Club 365</div>
+    <div class="regalo" id="regalo" title="Abrir el regalo">
+      <i class="brillo"></i>
+      <img class="caja" src="assets/xm-caja.png" alt=""><img class="tapa" src="assets/xm-tapa.png" alt="Regalo">
+    </div>
+    <div class="ruleta" id="ruleta" aria-live="polite"></div>
+    <div class="ganadora" id="ganadora"><small>🎉 ¡Felicitaciones! 🎉</small><b id="nombre"></b><p>Ganaste un cupo al Club 365 💜</p></div>
+    <div class="acciones">
+      <button class="bt" id="sortear" type="button">🎁 Abrir el regalo</button>
+      <button class="bt sec" id="otra" type="button" hidden>No respondió: sortear otra</button>
+    </div>
+    <div class="cuenta" id="cuenta"></div>
+    <div class="historial" id="historial"></div>
+  </section>
+</main>
+
+<div class="esquina"><button id="editar" type="button">✏️ Lista</button><button id="reiniciar" type="button">↺ Reiniciar</button><button id="pantalla" type="button">⛶ Pantalla completa</button></div>
+
+<div class="modal" id="modal"><div class="card">
+  <img src="assets/xm-regalo.png" alt="">
+  <h2>Participantes de la rifa</h2>
+  <p class="suave">Pega la lista del admin (botón «Generar lista de la rifa» → «Copiar lista»). Un nombre por línea.</p>
+  <textarea id="txt" placeholder="Ana Pérez&#10;Laura Gómez&#10;…"></textarea>
+  <button class="btn" id="guardar" type="button">Guardar y empezar</button>
+</div></div>
+
+<script src="assets/confeti.js"></script>
+<script>
+(function () {
+  var KEY = "feminario_rifa_navidad_2026";
+  var st = (function () { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } })() || { nombres: [], ganadoras: [], descartadas: [] };
+  var $ = function (id) { return document.getElementById(id); };
+  var girando = false;
+  function guardar() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function libres() { return st.nombres.filter(function (n) { return st.ganadoras.indexOf(n) < 0 && st.descartadas.indexOf(n) < 0; }); }
+  // Azar justo: crypto.getRandomValues, sin sesgo de módulo
+  function azar(n) { var max = Math.floor(4294967296 / n) * n, x; do { x = crypto.getRandomValues(new Uint32Array(1))[0]; } while (x >= max); return x % n; }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
+
+  function pintar() {
+    var l = libres().length;
+    $("cuenta").textContent = st.nombres.length ? st.nombres.length + " participantes" + (st.ganadoras.length || st.descartadas.length ? " · quedan " + l + " por sortear" : "") : "Toca «✏️ Lista» para pegar a las participantes";
+    $("historial").innerHTML = (st.ganadoras.length ? "🏆 " + st.ganadoras.map(esc).join(" · ") : "") + (st.descartadas.length ? (st.ganadoras.length ? "<br>" : "") + "No respondieron: " + st.descartadas.map(esc).join(", ") : "");
+    $("sortear").disabled = girando || !l;
+    $("sortear").textContent = st.ganadoras.length ? "🎁 Sortear otra" : "🎁 Abrir el regalo";
+    $("otra").hidden = girando || !st.ganadoras.length || !l;
+  }
+
+  function sortear() {
+    var pool = libres();
+    if (girando || !pool.length) return;
+    girando = true; pintar();
+    var reg = $("regalo"), ru = $("ruleta"), gan = $("ganadora");
+    gan.classList.remove("ver"); reg.classList.remove("abierto", "chico"); reg.classList.add("tiembla");
+    ru.style.display = "flex"; ru.classList.add("girando");
+    var elegida = pool[azar(pool.length)];
+    // Los nombres pasan rápido y van frenando (~4,5 s)
+    var paso = 0, total = 34, t = 0;
+    (function giro() {
+      paso++;
+      ru.textContent = paso < total ? st.nombres[azar(st.nombres.length)] : elegida;
+      if (paso < total) { t = 45 + Math.pow(paso / total, 3) * 380; setTimeout(giro, t); return; }
+      ru.classList.remove("girando"); reg.classList.remove("tiembla"); reg.classList.add("abierto");
+      setTimeout(function () {
+        ru.style.display = "none"; $("nombre").textContent = elegida; gan.classList.add("ver"); reg.classList.add("chico");
+        st.ganadoras.push(elegida); guardar(); girando = false; pintar();
+        document.body.classList.remove("celebra"); void document.body.offsetWidth; document.body.classList.add("celebra");
+        if (window.lanzarConfeti) { window.lanzarConfeti({ n: 280 }); setTimeout(function () { window.lanzarConfeti({ n: 180 }); }, 900); }
+      }, 700);
+    })();
+  }
+  $("sortear").onclick = sortear;
+  $("regalo").onclick = function () { if (!$("sortear").disabled) sortear(); };
+  // «No respondió»: la última ganadora pasa a descartadas y se sortea otra
+  $("otra").onclick = function () { if (girando) return; st.descartadas.push(st.ganadoras.pop()); guardar(); sortear(); };
+  document.addEventListener("keydown", function (e) { if ($("modal").classList.contains("ver")) return; if (e.code === "Space" || e.key === "Enter") { e.preventDefault(); sortear(); } });
+
+  function abrirLista() { $("txt").value = st.nombres.join("\n"); $("modal").classList.add("ver"); setTimeout(function () { $("txt").focus(); }, 50); }
+  $("editar").onclick = abrirLista;
+  $("guardar").onclick = function () {
+    var vistos = {}, ns = $("txt").value.split(/\r?\n/).map(function (x) { return x.replace(/\s+/g, " ").trim(); }).filter(function (x) { var k = x.toLowerCase(); if (!x || vistos[k]) return false; vistos[k] = 1; return true; });
+    var cambio = ns.join("\n") !== st.nombres.join("\n");
+    st.nombres = ns; if (cambio) { st.ganadoras = st.ganadoras.filter(function (g) { return ns.indexOf(g) > -1; }); st.descartadas = st.descartadas.filter(function (g) { return ns.indexOf(g) > -1; }); }
+    guardar(); $("modal").classList.remove("ver"); pintar();
+  };
+  $("reiniciar").onclick = function () { if (!confirm("¿Borrar ganadoras y empezar la rifa de nuevo? (La lista se queda.)")) return; st.ganadoras = []; st.descartadas = []; guardar(); $("ganadora").classList.remove("ver"); $("ruleta").textContent = ""; $("ruleta").style.display = "flex"; $("regalo").classList.remove("abierto", "chico"); pintar(); };
+  $("pantalla").onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); };
+
+  // Nieve: copos y estrellitas de Feminario
+  var nv = $("nieve"), formas = ["forma-estrella.png", "forma-destello.png", "forma-estrella-morada.png"];
+  for (var i = 0; i < 46; i++) {
+    var el;
+    if (i % 6 === 0) { el = document.createElement("img"); el.src = "assets/" + formas[i % 3]; el.style.width = (18 + Math.random() * 18) + "px"; }
+    else { el = document.createElement("i"); var s = 4 + Math.random() * 8; el.style.width = el.style.height = s + "px"; el.style.setProperty("--c", ["#fff", "#C2CBFF", "#CEA2DD", "#F9E1FF", "#DFF3AF"][i % 5]); }
+    el.style.left = Math.random() * 100 + "vw"; el.style.animationDuration = (9 + Math.random() * 12) + "s"; el.style.animationDelay = (-Math.random() * 20) + "s";
+    nv.appendChild(el);
+  }
+
+  // Última ganadora visible al recargar
+  if (st.ganadoras.length) { $("nombre").textContent = st.ganadoras[st.ganadoras.length - 1]; $("ganadora").classList.add("ver"); $("ruleta").style.display = "none"; $("regalo").classList.add("abierto", "chico"); }
+  pintar();
+  if (!st.nombres.length) abrirLista();
+})();
+</script>
+</body></html>
