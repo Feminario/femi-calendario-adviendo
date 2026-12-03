@@ -70,7 +70,11 @@
     fetch(API, { headers: { "x-clave": clave }, cache: "no-store" }).then(function (r) {
       if (r.status === 401) { try { sessionStorage.removeItem(CLAVE_KEY); } catch (e) {} entrar("Clave incorrecta."); return null; }
       return r.json();
-    }).then(function (j) { if (j && j.ok) { datos = j; if (generando) { generando = false; armarLista(); } pintar(); } }).catch(function () { entrar("No pudimos conectar. Revisa tu internet."); });
+    }).then(function (j) {
+      if (j && j.ok) { datos = j; if (generando) { generando = false; armarLista(); } pintar(); return; }
+      // el panel respondió con un error: se dice cuál (si ya había datos, se quedan en pantalla)
+      if (j && !datos) entrar("El panel respondió con un error" + (j.detalle ? ": " + j.detalle : "") + ". Intenta de nuevo en un momento.");
+    }).catch(function () { entrar("No pudimos conectar. Revisa tu internet."); });
   }
   function poner(n) {
     fetch(API, { method: "POST", headers: { "x-clave": clave, "content-type": "application/json" }, body: JSON.stringify({ hasta: n }) }).then(function (r) { return r.json(); })
@@ -129,6 +133,7 @@
     h += '<button class="bt" data-d="0" type="button">Cerrar todo</button><button class="bt" data-d="auto" type="button">Automático por fecha</button></div>';
     h += '<p class="ahora">' + (datos.hasta === null ? "Ahora: automático (cada día se abre en su fecha, del 30 de noviembre al 4 de diciembre)." : datos.hasta === 0 ? "Ahora: cerrado." : "Ahora: abiertos del día 1 al " + datos.hasta + ".") + "</p></section>";
     // RIFA DE LA SESIÓN (Sofi, 3 dic 2026). Cruce: completaron los días 1 a 4 → NO son del Club (ni compraron esta semana) → confirmaron con el código de la llamada
+    if (datos.club_ok === false) h += '<p class="err" style="text-align:center">⚠️ No se pudo cruzar con el Club esta vez. Toca «Actualizar» antes de generar la lista.</p>';
     var reales = M.filter(function (f) { return !/prueba|test/i.test(String(f.nombre || "")) && String(f.email || "").split("@")[0].length > 2; });
     var cuatro = reales.filter(function (f) { return [1, 2, 3, 4].every(function (d) { return f.listo && f.listo[d]; }); });
     var delClub = cuatro.filter(function (f) { return f.es_club; }), noClub = cuatro.filter(function (f) { return !f.es_club; });
@@ -148,7 +153,7 @@
     // RIFA
     var enLista = lista ? lista.ids.map(function (id) { return porId[id]; }).filter(Boolean).sort(porNombre) : [];
     h += '<section class="caja"><h2>🎁 Lista para la rifa</h2><div class="cruce"><div><b>' + cuatro.length + '</b>completaron los días 1 a 4</div><div><b>−' + delClub.length + '</b>ya son del Club</div><div><b>' + noClub.length + '</b>no son del Club</div><div class="fin"><b>' + aptas.length + '</b>confirmaron en la llamada: pueden participar</div></div>' +
-      '<div class="dias" style="margin-bottom:12px"><button class="bt on" id="generar" type="button">📋 ' + (lista ? "Volver a generar la lista" : "Generar lista de la rifa") + "</button></div>" +
+      '<div class="dias" style="margin-bottom:12px"><button class="bt on" id="generar" type="button"' + (datos.club_ok === false ? " disabled" : "") + '>📋 ' + (lista ? "Volver a generar la lista" : "Generar lista de la rifa") + "</button></div>" +
       (lista ? '<details class="lista-rifa" open><summary>📋 Lista para la rifa: ' + enLista.length + ' mujeres (generada a las ' + esc(hora(lista.en)) + ')</summary>' +
         '<textarea id="txt-rifa" readonly rows="' + Math.min(14, Math.max(4, enLista.length + 1)) + '" style="width:100%;margin:10px 0;padding:12px;border-radius:14px;border:1.5px solid rgba(126,132,174,.3);font:inherit;font-size:14px;box-sizing:border-box">' + esc(enLista.map(function (f) { return f.nombre; }).join("\n")) + '</textarea>' +
         '<div class="dias"><button class="bt on" id="copiar-rifa" type="button">Copiar lista</button><a class="bt" href="rifa.html" target="_blank" rel="noopener" style="text-decoration:none">Abrir la rifa ↗</a></div>' +
