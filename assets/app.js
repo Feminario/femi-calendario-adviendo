@@ -30,7 +30,7 @@
     if (DEMO || !CFG.API || !S.id || !S.email || !S.permiso) return;
     clearTimeout(tSync);
     tSync = setTimeout(function () {
-      var cuerpo = { id: S.id, nombre: S.nombre, email: S.email, whatsapp: S.wa || "", consentimiento: true, v: S.v, listo: S.listo, emi: S.emi || {} };
+      var cuerpo = { id: S.id, nombre: S.nombre, email: S.email, whatsapp: S.wa || "", consentimiento: true, v: S.v, listo: S.listo, emi: S.emi || {}, sesionEntro: S.sesionEntro || null };
       if (S.fotoPend && S.foto) cuerpo.foto = S.foto;
       try {
         fetch(CFG.API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), keepalive: true })
@@ -347,9 +347,12 @@
     sesion: function (el) {
       var se = CFG.SESION || {};
       el.innerHTML = '<div class="sesion"><img src="assets/andre-tina-navidad.jpg" alt="Andre y Tina"><div><b>Sesión con Andre y Tina</b><span>' + esc(se.cuando || "") + "</span>" +
-        (se.enlace ? '<a class="btn" target="_blank" rel="noopener" href="' + esc(se.enlace) + '">Entrar a la sesión</a>' : '<span class="suave">El enlace de conexión aparece aquí el día de la sesión.</span>') +
+        (se.enlace ? '<a class="btn" data-entrar-sesion target="_blank" rel="noopener" href="' + esc(se.enlace) + '">Entrar a la sesión</a>' : '<span class="suave">El enlace de conexión aparece aquí el día de la sesión.</span>') +
         // Un toque y queda en SU calendario de Google, con el enlace del Meet (Sofi, 1 dic 2026)
         (se.inicio && se.fin ? '<a class="btn secundario chico" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(se.titulo || "Sesión con Andre y Tina") + "&dates=" + se.inicio + "/" + se.fin + "&ctz=America/Bogota&details=" + encodeURIComponent("Sesión del calendario de adviento con Andre y Tina.\n\nEntra aquí: " + (se.enlace || "")) + "&location=" + encodeURIComponent(se.enlace || "") + '">📅 Agregar a mi calendario</a>' : "") + "</div></div>";
+      // ASISTENCIA (Sofi, 3 dic 2026): al tocar «Entrar a la sesión» queda la hora en el panel (la rifa del admin usa esto)
+      var bt = el.querySelector("[data-entrar-sesion]");
+      if (bt) bt.addEventListener("click", function () { if (!S.sesionEntro) { S.sesionEntro = new Date().toISOString(); guardar(); } sincronizar(true); });
     },
     // 50/30/20 de su mes normal (día 1)
     regla503020: function (el) {
