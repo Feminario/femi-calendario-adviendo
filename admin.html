@@ -120,9 +120,9 @@
       .sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
     // ASISTENCIA EN VIVO (Sofi, 3 dic 2026): quienes tocaron «Entrar a la sesión» en su calendario. Con la casilla, la rifa es solo entre ellas.
     var entraron = M.filter(function (f) { return f.sesion_entro_en; }).sort(function (a, b) { return String(b.sesion_entro_en).localeCompare(String(a.sesion_entro_en)); });
-    if (soloSesion === null) soloSesion = entraron.length > 0;
+    if (soloSesion === null) soloSesion = false;   // muchas entran por el enlace de WhatsApp, no por el calendario: la rifa es entre todas las de 4 días
     if (soloSesion) aptas = aptas.filter(function (f) { return f.sesion_entro_en; });
-    h += '<section class="caja"><h2>🟢 Entraron a la sesión (' + entraron.length + ')</h2><p class="nota" style="margin-bottom:10px">Se actualiza sola cada 20 segundos. Cuenta a quien tocó «Entrar a la sesión» en su calendario.</p><div style="columns:3 220px;font-size:14px">' +
+    h += '<section class="caja"><h2>🟢 Entraron a la sesión (' + entraron.length + ')</h2><p class="nota" style="margin-bottom:10px">Se actualiza sola cada 20 segundos. Solo cuenta a quien entró desde su calendario (no a quien entró por el enlace de WhatsApp).</p><div style="columns:3 220px;font-size:14px">' +
       entraron.map(function (f) { return "<div>" + esc(f.nombre) + ' <span class="nota">' + new Date(f.sesion_entro_en).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }) + "</span></div>"; }).join("") + "</div></section>";
     h += '<section class="caja"><h2>🎁 Rifa: completaron los días 1 a 4' + (soloSesion ? " y entraron a la sesión" : "") + ' (' + aptas.length + ')</h2><label class="nota" style="display:block;margin-bottom:10px"><input type="checkbox" id="solo-sesion"' + (soloSesion ? " checked" : "") + '> Solo las que entraron a la sesión</label><p class="nota" style="margin-bottom:10px">«Sortear» escoge una al azar; puedes sortear varias veces (no repite ganadora).</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="bt" id="sortear">🎁 Sortear</button><button class="bt" id="copiar-rifa">Copiar lista de nombres</button></div>' +
