@@ -119,8 +119,11 @@
   setInterval(function () { if (clave && datos && !document.hidden && !(document.activeElement && document.activeElement.id === "q") && Date.now() - ultimoRefresco >= (datos.codigo ? 5000 : 20000)) { ultimoRefresco = Date.now(); cargar(); } }, 1000);
   // LISTA DE LA RIFA CON BOTÓN (Sofi, 3 dic 2026): el cruce se hace al tocar «Generar lista» y queda fija para sortear
   var listaRifa = (function () { try { return JSON.parse(sessionStorage.getItem("adviento_rifa_lista") || "null"); } catch (e) { return null; } })(), generando = false;
+  // ENSAYO (Sofi, 3 dic 2026): con la casilla marcada, las de prueba entran a la lista si completaron los días 1 a 4 y confirmaron el código
+  var incPruebas = false;
   function armarLista() {
     var ids = datos.mujeres.filter(function (f) {
+      if (incPruebas && /prueba|test/i.test(String(f.nombre || "")) && f.en_llamada && !f.es_club && [1, 2, 3, 4].every(function (d) { return f.listo && f.listo[d]; })) return true;
       return !/prueba|test/i.test(String(f.nombre || "")) && String(f.email || "").split("@")[0].length > 2 &&
         [1, 2, 3, 4].every(function (d) { return f.listo && f.listo[d]; }) && !f.es_club && f.en_llamada;
     }).map(function (f) { return f.id; });
@@ -159,6 +162,7 @@
     // RIFA
     var enLista = listaRifa ? listaRifa.ids.map(function (id) { return porId[id]; }).filter(Boolean).sort(porNombre) : [];
     h += '<section class="caja"><h2>🎁 Lista para la rifa</h2><div class="cruce"><div><b>' + cuatro.length + '</b>completaron los días 1 a 4</div><div><b>−' + delClub.length + '</b>ya son del Club</div><div><b>' + noClub.length + '</b>no son del Club</div><div class="fin"><b>' + aptas.length + '</b>confirmaron en la llamada: pueden participar</div></div>' +
+      '<label class="nota" style="display:block;margin-bottom:8px"><input type="checkbox" id="inc-pruebas"' + (incPruebas ? " checked" : "") + '> Incluir perfiles de prueba (solo para ensayar; desmárcala para la rifa real)</label>' +
       '<div class="dias" style="margin-bottom:12px"><button class="bt on" id="generar" type="button"' + (datos.club_ok === false ? " disabled" : "") + '>📋 ' + (listaRifa ? "Volver a generar la lista" : "Generar lista de la rifa") + "</button></div>" +
       (listaRifa ? '<details class="lista-rifa" open><summary>📋 Lista para la rifa: ' + enLista.length + ' mujeres (generada a las ' + esc(hora(listaRifa.en)) + ')</summary>' +
         '<textarea id="txt-rifa" readonly rows="' + Math.min(14, Math.max(4, enLista.length + 1)) + '" style="width:100%;margin:10px 0;padding:12px;border-radius:14px;border:1.5px solid rgba(126,132,174,.3);font:inherit;font-size:14px;box-sizing:border-box">' + esc(enLista.map(function (f) { return f.nombre; }).join("\n")) + '</textarea>' +
@@ -176,6 +180,7 @@
       var t = enLista.map(function (f) { return f.nombre; }).join("\n"), b = this;
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "Copiada ✓"; }, function () { window.prompt("Copia la lista:", t); });
     };
+    app.querySelector("#inc-pruebas").onchange = function () { incPruebas = this.checked; pintar(); };
     app.querySelector("#generar").onclick = function () { this.disabled = true; this.textContent = "Generando…"; generando = true; cargar(); };
     app.querySelector("#sal").onclick = function () { try { sessionStorage.removeItem(CLAVE_KEY); } catch (e) {} clave = ""; entrar(""); };
     app.querySelectorAll("[data-d]").forEach(function (b) { b.onclick = function () { b.disabled = true; var v = b.getAttribute("data-d"); poner(v === "auto" ? null : +v); }; });
