@@ -89,21 +89,21 @@
     return h + '<details data-det="' + esc(f.id) + '"><summary>Ver más</summary><div class="d">' + (DETALLE[f.id] ? detalle(Object.assign({}, f, DETALLE[f.id])) : '<p class="nota">Cargando…</p>') + "</div></details></article>";
   }
   function detalle(f) {
-    var v = f.v || {}, ing = filas(v.d1_ing), aho = filas(v.d1_ahorros), metas = filas(v.d1_metas), deu = filas(v.d2_deudas), bie = filas(v.d2_bienes), gas = filas(v.d2_gastos), inv = filas(v.d3_activos), apo = filas(v.d3_aportes), h = "";
-    h += "<span>Contacto</span><p>" + esc(f.email) + "<br>" + esc(f.whatsapp || "") + "</p><span>Última actividad</span><p>" + esc(cuando(f.actualizado_en)) + "</p>";
-    if (ing.length) h += "<span>Lo que entra cada mes · " + cop(suma(ing)) + "</span>" + lista(ing.map(function (x) { return (x.n || "Ingreso") + ": " + cop(num(x.v)) + " (" + (x.t === "var" ? "variable" : "fijo") + ")"; }));
-    if (aho.length) h += "<span>Ahorrado · " + cop(suma(aho)) + "</span>" + lista(aho.map(function (x) { return (x.n || "Ahorro") + ": " + cop(num(x.v)); }));
-    if (metas.length) h += "<span>Metas</span>" + lista(metas.map(function (x) { return [x.c, x.n].filter(Boolean).join(" · ") + (num(x.a) ? " — " + cop(num(x.a)) : "") + (x.b ? " para " + fecha(x.b) : ""); }));
-    if (deu.length) h += "<span>Deudas · " + cop(suma(deu)) + " (cuotas " + cop(suma(deu, "cuota")) + " al mes)</span>" + lista(deu.map(function (x) { return (x.n || TIPOS_DEUDA[+x.tj] || "Deuda") + (x.n && x.tj ? " (" + TIPOS_DEUDA[+x.tj] + ")" : "") + ": " + cop(num(x.v)); }));
-    if (bie.length) h += "<span>Bienes</span>" + lista(bie.map(function (x) { return (x.n || "Bien") + ": " + cop(num(x.v)) + " · " + (x.est === "pagando" ? "lo está pagando (faltan " + cop(num(x.debo)) + ")" : x.est === "mio" ? "ya es suyo" : "sin aclarar"); }));
-    if (gas.length) h += "<span>Gastos al mes · " + cop(suma(gas)) + "</span>" + lista(gas.map(function (x) { return (x.n || "Gasto") + ": " + cop(num(x.v)) + " (" + (x.t === "var" ? "variable" : "fijo") + ")"; }));
-    if (v.d2_sorpresa) h += "<span>¿Qué le sorprendió?</span><p>" + esc(v.d2_sorpresa) + "</p>";
-    if (v.d3_camino === "no") h += "<span>Inversiones</span><p>Nunca ha invertido · podría apartar " + cop(num(v.d3_aporte)) + " al mes</p>";
-    else if (inv.length) h += "<span>Inversiones · " + cop(suma(inv)) + "</span>" + lista(inv.map(function (x) { return (x.n || TIPOS_INV[+x.tj] || "Inversión") + (x.n && x.tj ? " (" + TIPOS_INV[+x.tj] + ")" : "") + ": " + cop(num(x.v)); }));
-    if (apo.length) h += "<span>Aporta cada mes</span><p>" + cop(suma(apo)) + "</p>";
-    if (v.d4_carta) h += "<span>Carta a su yo de 2027</span><p>" + esc(v.d4_carta) + "</p>";
-    if (v.d5_carta) h += "<span>Carta de gratitud (para " + esc(v.d5_para || "una mujer que admira") + ")</span><p>" + esc(v.d5_carta) + "</p>";
-    if (f.insights && f.insights.dias) { var ks = Object.keys(f.insights.dias).sort(); if (ks.length) h += "<span>Emi y sus respuestas</span>" + ks.map(function (k) { var e = f.insights.dias[k]; return '<p><b>Día ' + k + "</b><br>" + esc(e.texto || "") + (e.pregunta ? "<br><i>" + esc(e.pregunta) + "</i>" : "") + (e.respuesta ? "<br><b>Su nota mental:</b> " + esc(e.respuesta) : "") + "</p>"; }).join(""); }
+    var v = f.v || {}, ing = filas(v.d1_ing), aho = filas(v.d1_ahorros), metas = filas(v.d1_metas), deu = filas(v.d2_deudas), bie = filas(v.d2_bienes), gas = filas(v.d2_gastos), inv = filas(v.d3_activos), apo = filas(v.d3_aportes), h = "", fallos = [];   // cada parte se arma aparte: si una falla, las demás se ven igual
+    try { h += "<span>Contacto</span><p>" + esc(f.email) + "<br>" + esc(f.whatsapp || "") + "</p><span>Última actividad</span><p>" + esc(cuando(f.actualizado_en)) + "</p>"; } catch (e) { fallos.push(e.message); }
+    try { if (ing.length) h += "<span>Lo que entra cada mes · " + cop(suma(ing)) + "</span>" + lista(ing.map(function (x) { return (x.n || "Ingreso") + ": " + cop(num(x.v)) + " (" + (x.t === "var" ? "variable" : "fijo") + ")"; })); } catch (e) { fallos.push(e.message); }
+    try { if (aho.length) h += "<span>Ahorrado · " + cop(suma(aho)) + "</span>" + lista(aho.map(function (x) { return (x.n || "Ahorro") + ": " + cop(num(x.v)); })); } catch (e) { fallos.push(e.message); }
+    try { if (metas.length) h += "<span>Metas</span>" + lista(metas.map(function (x) { return [x.c, x.n].filter(Boolean).join(" · ") + (num(x.a) ? " — " + cop(num(x.a)) : "") + (x.b ? " para " + fecha(x.b) : ""); })); } catch (e) { fallos.push(e.message); }
+    try { if (deu.length) h += "<span>Deudas · " + cop(suma(deu)) + " (cuotas " + cop(suma(deu, "cuota")) + " al mes)</span>" + lista(deu.map(function (x) { return (x.n || TIPOS_DEUDA[+x.tj] || "Deuda") + (x.n && x.tj ? " (" + TIPOS_DEUDA[+x.tj] + ")" : "") + ": " + cop(num(x.v)); })); } catch (e) { fallos.push(e.message); }
+    try { if (bie.length) h += "<span>Bienes</span>" + lista(bie.map(function (x) { return (x.n || "Bien") + ": " + cop(num(x.v)) + " · " + (x.est === "pagando" ? "lo está pagando (faltan " + cop(num(x.debo)) + ")" : x.est === "mio" ? "ya es suyo" : "sin aclarar"); })); } catch (e) { fallos.push(e.message); }
+    try { if (gas.length) h += "<span>Gastos al mes · " + cop(suma(gas)) + "</span>" + lista(gas.map(function (x) { return (x.n || "Gasto") + ": " + cop(num(x.v)) + " (" + (x.t === "var" ? "variable" : "fijo") + ")"; })); } catch (e) { fallos.push(e.message); }
+    try { if (v.d2_sorpresa) h += "<span>¿Qué le sorprendió?</span><p>" + esc(v.d2_sorpresa) + "</p>"; } catch (e) { fallos.push(e.message); }
+    try { if (v.d3_camino === "no") h += "<span>Inversiones</span><p>Nunca ha invertido · podría apartar " + cop(num(v.d3_aporte)) + " al mes</p>"; else if (inv.length) h += "<span>Inversiones · " + cop(suma(inv)) + "</span>" + lista(inv.map(function (x) { return (x.n || TIPOS_INV[+x.tj] || "Inversión") + (x.n && x.tj ? " (" + TIPOS_INV[+x.tj] + ")" : "") + ": " + cop(num(x.v)); })); } catch (e) { fallos.push(e.message); }
+    try { if (apo.length) h += "<span>Aporta cada mes</span><p>" + cop(suma(apo)) + "</p>"; } catch (e) { fallos.push(e.message); }
+    try { if (v.d4_carta) h += "<span>Carta a su yo de 2027</span><p>" + esc(v.d4_carta) + "</p>"; } catch (e) { fallos.push(e.message); }
+    try { if (v.d5_carta) h += "<span>Carta de gratitud (para " + esc(v.d5_para || "una mujer que admira") + ")</span><p>" + esc(v.d5_carta) + "</p>"; } catch (e) { fallos.push(e.message); }
+    try { if (f.insights && f.insights.dias) { var ks = Object.keys(f.insights.dias).sort(); if (ks.length) h += "<span>Emi y sus respuestas</span>" + ks.map(function (k) { var e = f.insights.dias[k]; return '<p><b>Día ' + k + "</b><br>" + esc(e.texto || "") + (e.pregunta ? "<br><i>" + esc(e.pregunta) + "</i>" : "") + (e.respuesta ? "<br><b>Su nota mental:</b> " + esc(e.respuesta) : "") + "</p>"; }).join(""); } } catch (e) { fallos.push(e.message); }
+    if (fallos.length) h += '<p class="nota">Una parte no se pudo mostrar (' + esc(fallos[0]) + ").</p>";
     return h;
   }
   function csv() {
@@ -181,8 +181,13 @@
       d.addEventListener("toggle", function () {
         var id = d.getAttribute("data-det"); if (!d.open || DETALLE[id]) return;
         fetch(API + "?id=" + encodeURIComponent(id), { headers: { "x-clave": clave }, cache: "no-store" }).then(function (r) { return r.json(); })
-          .then(function (j) { var f = datos.mujeres.filter(function (x) { return x.id === id; })[0]; if (j && j.ok && f) { DETALLE[id] = j.mujer; d.querySelector(".d").innerHTML = detalle(Object.assign({}, f, j.mujer)); } else d.querySelector(".d").innerHTML = '<p class="nota">No se pudo cargar.</p>'; })
-          .catch(function () { d.querySelector(".d").innerHTML = '<p class="nota">No se pudo cargar. Revisa tu internet.</p>'; });
+          .then(function (j) {
+            var f = datos.mujeres.filter(function (x) { return x.id === id; })[0];
+            if (!(j && j.ok && f)) { d.querySelector(".d").innerHTML = '<p class="nota">No se pudo cargar (' + esc((j && (j.error || j.detalle)) || "sin datos") + ").</p>"; return; }
+            DETALLE[id] = j.mujer;
+            try { d.querySelector(".d").innerHTML = detalle(Object.assign({}, f, j.mujer)); } catch (e) { d.querySelector(".d").innerHTML = '<p class="nota">No se pudo mostrar (' + esc(e.message) + ").</p>"; }
+          })
+          .catch(function (e) { d.querySelector(".d").innerHTML = '<p class="nota">No se pudo conectar con el panel (' + esc(String(e && e.message || e)) + ").</p>"; });
       });
     });
     var q2 = app.querySelector("#q"); q2.oninput = function () { filtro = q2.value; var pos = q2.selectionStart; pintar(); var n2 = app.querySelector("#q"); n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) {} };
