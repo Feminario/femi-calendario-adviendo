@@ -1066,14 +1066,19 @@
           // PDF EN BLANCO (Sofi, 1 dic 2026): html2canvas capturaba con la página desplazada (páginas vacías), las animaciones de entrada a medias
           // (tarjetas cortadas y montadas) y «avoid-all» partía mal las tarjetas altas. Ahora: arriba del todo, sin animaciones ni vidrio, y solo se evita
           // partir las piezas pequeñas.
+          // PDF CORTADO A LA IZQUIERDA (Sofi, 4 dic 2026): en computador el Wrapped está centrado en la pantalla y html2canvas lo capturaba con ese
+          // corrimiento. Ahora se captura una copia sobre una hoja de ancho fijo pegada al borde izquierdo: igual en celular y en computador.
           window.scrollTo(0, 0);
-          var abiertos = [].slice.call(doc.querySelectorAll("details")).filter(function (x) { return !x.open; }); abiertos.forEach(function (x) { x.open = true; });
-          doc.classList.add("pdf-captura");
-          var listo2 = function () { doc.classList.remove("pdf-captura"); abiertos.forEach(function (x) { x.open = false; }); };
+          var W = 760, hoja = document.createElement("div"), copia = doc.cloneNode(true);
+          copia.removeAttribute("id"); copia.classList.add("pdf-captura"); copia.style.cssText = "width:" + W + "px;max-width:none;margin:0;box-shadow:none;border-radius:0";
+          [].slice.call(copia.querySelectorAll("details")).forEach(function (x) { x.open = true; });
+          hoja.style.cssText = "position:absolute;left:0;top:0;width:" + W + "px;background:#fff;z-index:-1;pointer-events:none";
+          hoja.appendChild(copia); document.body.appendChild(hoja);
+          var listo2 = function () { if (hoja.parentNode) hoja.parentNode.removeChild(hoja); };
           window.html2pdf().set({ margin: [10, 8, 12, 8], filename: "mi-adviento-feminario.pdf", image: { type: "jpeg", quality: 0.95 },
-            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0, windowWidth: Math.max(420, doc.scrollWidth),
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0, x: 0, y: 0, width: W, windowWidth: W,
               onclone: function (d) { var st = d.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.pdf-captura *{opacity:1!important}"; d.head.appendChild(st); } },
-            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], avoid: [".wr-hero > *", ".wr-graf", ".nube-nota", ".wr-emi li", ".r-item", ".plan-fila", ".pdf-portada"] } }).from(doc).save()
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], avoid: [".wr-hero > *", ".wr-graf", ".nube-nota", ".wr-emi li", ".r-item", ".plan-fila", ".pdf-portada"] } }).from(copia).save()
             .then(function () { listo2(); btn.disabled = false; btn.textContent = "Descargar mi PDF"; av.textContent = "Listo, revisa tus descargas."; confeti({ n: 80, dur: 2000 }); })
             .catch(function () { listo2(); btn.disabled = false; btn.textContent = "Descargar mi PDF"; imprimir(); });
         } else imprimir();
