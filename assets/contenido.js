@@ -66,7 +66,7 @@ window.DIAS = [
       { t: "custom", k: "duende" },
       { t: "linea", id: "d5_para", label: "¿A quién le escribes? (su nombre)", ph: "Su nombre" },
       { t: "tel", id: "d5_cel", label: "Su celular (WhatsApp)", ph: "300 000 0000" },
-      { t: "reflex", id: "d5_carta", label: "Tu carta", ph: "Qué aprendiste de ella y qué cambiaste gracias a eso." },
+      { t: "reflex", id: "d5_carta", label: "Tu carta: cuéntale qué aprendiste en estos días, por qué le entregas esta carta y por qué te inspira tanto", ph: "Querida…, en estos días aprendí que… Te entrego esta carta porque… Me inspiras tanto porque…" },
       { t: "custom", k: "enviar_carta" },
       { t: "wa", k: 5 }
     ] }

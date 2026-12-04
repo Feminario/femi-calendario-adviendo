@@ -568,13 +568,13 @@
       el.innerHTML = '<div class="juntas"><img src="assets/nv-arbol.png" alt=""><div><b>Por qué en Feminario invertimos juntas</b><p>Sola es fácil dejarlo para después o asustarse cuando el mercado se mueve. Juntas aprendemos a armar un portafolio diversificado, nos acompañamos cuando dan nervios y celebramos cada aporte. Eso es el Club 365.</p><a class="btn secundario chico" target="_blank" rel="noopener" href="' + esc(CFG.CLUB_URL) + '">Conocer el Club 365</a></div></div>';
     },
     duende: function (el) {
-      el.innerHTML = '<div class="duende"><img class="duende-ico" src="assets/nv-arbol.png" alt=""><div><b>Regálale esto a una mujer que admires</b><p>Escríbele una carta. Emi se la lleva por WhatsApp y le regala un descuento para que ella también sea parte de Feminario.</p></div></div>';
+      el.innerHTML = '<div class="duende"><img class="duende-ico" src="assets/nv-arbol.png" alt=""><div><b>Regálale esto a una mujer que admires</b><p>Escríbele una carta y cuéntale tres cosas: qué aprendiste en estos días, por qué se la entregas a ella y por qué te inspira tanto. Emi se la lleva por WhatsApp y, solo si a ella le interesa, le deja un regalo para conocer Feminario.</p></div></div>';
     },
     enviar_carta: function (el) {
       el.innerHTML = '<div class="carta-env"><button class="btn" type="button" id="carta-go">🎁 Que Emi se la regale</button><div data-r></div></div>';
       var out = el.querySelector("[data-r]"), bt = el.querySelector("#carta-go");
       function waPropio(cel, para, carta) {
-        var t = "Hola " + para + " 💌 Te escribí esta carta en el calendario de adviento de Feminario:\n\n" + carta + (CFG.DESCUENTO_URL ? "\n\nY de regalo, un descuento para que seas parte de Feminario: " + CFG.DESCUENTO_URL : "");
+        var t = "Hola " + para + " 💌 Te escribí esta carta en el calendario de adviento de Feminario:\n\n" + carta + (CFG.DESCUENTO_URL ? "\n\n🎁 Y solo si te interesa, un súper descuento para entrar al Club 365 de Feminario: " + CFG.DESCUENTO_URL : "");
         return "https://wa.me/57" + cel + "?text=" + encodeURIComponent(t);
       }
       if (S.cartaEnviada) { out.innerHTML = '<div class="sim-ok">Tu carta ya va en camino con Emi. 💌</div>'; bt.hidden = true; return; }

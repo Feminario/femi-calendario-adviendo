@@ -10,6 +10,8 @@ window.CAL_CFG = {
   // Sesión en conjunto con Andre y Tina (día 4).
   SESION: { cuando: "Jueves 3 de diciembre, de 6:00 a 7:00 p. m. (hora de Colombia)", enlace: "https://meet.google.com/mpf-piuu-kuc", inicio: "20261203T230000Z", fin: "20261204T000000Z", titulo: "Sesión Calendario de adviento · Feminario" },
   CLUB_URL: "https://www.feminario.co/store",
+  // Regalo opcional de la carta del día 5 (súper descuento del calendario de adviento)
+  DESCUENTO_URL: "https://www.feminario.co/offers/rrUBVp2v",
   CALC110_URL: "https://feminario.github.io/calculadora-feminario/",
   MAPA_URL: "https://feminario.github.io/Tu-mapa-de-dinero/",
   INSTAGRAM: "https://www.instagram.com/feminario.co/",
